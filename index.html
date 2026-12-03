@@ -1,0 +1,1854 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#17101f">
+<meta name="description" content="2人チェキのポーズをランダムに決めるメーカー。スマホで1タップ。">
+<title>チェキポーズメーカー</title>
+<style>
+:root{
+  --bg:#17101f; --card:#ffffff; --ink:#20182a; --sub:#6d6478;
+  --pink:#ff4d8d; --pink2:#ff85b3; --purple:#8b5cf6; --mint:#2ad1c9; --mk:#1d5fd1;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;overflow-x:hidden}
+body{
+  background:
+    radial-gradient(900px 500px at 15% -10%, #3b1f52 0%, transparent 60%),
+    radial-gradient(700px 500px at 95% 10%, #4a1b3a 0%, transparent 55%),
+    var(--bg);
+  color:#fff; font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Yu Gothic UI","Meiryo",sans-serif;
+  min-height:100vh; min-height:100svh; padding:0 0 env(safe-area-inset-bottom);
+  -webkit-text-size-adjust:100%;
+}
+.wrap{max-width:460px;margin:0 auto;padding:14px 14px 28px}
+/* ------- アプリ内ブラウザ向けの案内 ------- */
+.notice{
+  display:flex;align-items:flex-start;gap:8px;margin:0 0 10px;padding:9px 10px 9px 12px;
+  background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:11px;
+  font-size:11px;line-height:1.55;color:#e8e1f0
+}
+.notice.inapp{background:rgba(255,77,141,.16);border-color:rgba(255,77,141,.45)}
+.notice b{color:#fff}
+.notice button{
+  flex:0 0 auto;border:0;background:rgba(255,255,255,.12);color:#fff;border-radius:99px;
+  width:24px;height:24px;font-size:12px;line-height:24px;padding:0;font-family:inherit
+}
+.notice[hidden]{display:none}
+/* ------- 狭い縦画面（375px 前後）での調整 ------- */
+@media (max-width:400px){
+  .wrap{padding:10px 10px 24px}
+  .crow{grid-template-columns:38px 1fr;gap:5px 6px;padding:8px 7px}
+  .crow .who{font-size:10.5px}
+  .pills{gap:3px}
+  .pills button{font-size:10px;padding:6px 0}
+  .seg button{font-size:11px;padding:9px 2px}
+  .mem button b{font-size:12px}
+  .row .btn{font-size:12px;padding:12px 4px}
+}
+@media (max-width:340px){
+  .mem{grid-template-columns:1fr}
+}
+header{display:flex;align-items:center;gap:9px;padding:6px 2px 10px}
+header .mk{
+  width:30px;height:30px;border-radius:9px;flex:0 0 auto;
+  background:linear-gradient(135deg,var(--pink),var(--purple));
+  display:grid;place-items:center;font-size:15px
+}
+header h1{font-size:16px;margin:0;letter-spacing:.02em;font-weight:800}
+header p{margin:1px 0 0;font-size:10.5px;color:#b9aecb;letter-spacing:.02em}
+
+/* ------- チェキ（instax mini 比率：白フチ、下が広い） ------- */
+.stage{display:flex;justify-content:center}
+.film{
+  width:min(100%, 300px);
+  background:var(--card);border-radius:5px;padding:7% 7% 0;
+  box-shadow:0 18px 40px rgba(0,0,0,.5), 0 1px 0 rgba(255,255,255,.12) inset;
+  transform:rotate(-1.2deg); transition:transform .25s ease;
+}
+.film.spin{transform:rotate(1deg) scale(.985)}
+.shot{position:relative;border-radius:2px;overflow:hidden;background:#1a1420}
+.shot svg{display:block;width:100%;height:auto}
+.badge{
+  position:absolute;bottom:7px;left:7px;font-size:9px;font-weight:800;color:#fff;
+  background:var(--pink);border-radius:99px;padding:3px 8px;letter-spacing:.04em
+}
+.badge.lv1{background:#f59e0b}.badge.lv2{background:var(--purple)}
+.badge.solo{background:#5b4bd6}
+.seg.mode{margin:0 0 14px}
+.seg.mode button small{display:block;font-size:9.5px;font-weight:600;opacity:.75}
+.memo{position:relative;padding:12px 2px 16px;text-align:center;min-height:86px}
+.memo .dt{
+  position:absolute;left:4px;top:5px;font-size:11px;color:var(--mk);
+  font-family:"Segoe Print","Yu Gothic UI",cursive;transform:rotate(-3deg);opacity:.85
+}
+.memo .sg{
+  position:absolute;right:4px;bottom:6px;font-size:9px;color:#b5aec0;letter-spacing:.06em
+}
+.memo .nm{
+  font-size:18px;font-weight:800;color:var(--ink);line-height:1.3;margin:14px 0 0;
+  letter-spacing:.01em
+}
+.memo .ct{font-size:11px;color:var(--sub);margin:5px 2px 0;line-height:1.5}
+
+/* ------- 伝え方・お題 ------- */
+.say{
+  margin:14px 0 0;background:#fff;color:var(--ink);border-radius:13px;padding:11px 13px;
+  display:flex;gap:10px;align-items:center
+}
+.say b{flex:0 0 auto;font-size:9px;letter-spacing:.1em;color:var(--pink);font-weight:800;
+  writing-mode:vertical-rl;text-orientation:upright}
+.say span{font-size:14px;font-weight:800;line-height:1.4}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 1px 0}
+.chip{
+  background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.13);
+  border-radius:10px;padding:7px 9px;font-size:11px;line-height:1.35;flex:1 1 46%;
+  display:flex;gap:7px;align-items:baseline;min-width:0;max-width:100%
+}
+.chip span{min-width:0;overflow-wrap:anywhere}
+.chip b{color:var(--pink2);font-size:9px;font-weight:800;flex:0 0 auto;letter-spacing:.06em}
+.chip span{color:#efe9f5}
+.chip.ss b{color:#7ee8e2}
+
+/* ------- メンバー選択 ------- */
+.mem{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.mem button{
+  text-align:left;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);
+  color:#e8e1f0;border-radius:11px;padding:9px 10px;font-family:inherit;line-height:1.3
+}
+.mem button b{display:block;font-size:12.5px}
+.mem button small{display:block;font-size:10px;color:#9d92ad;margin-top:2px}
+.mem button i{font-style:normal;font-size:10px;color:#9d92ad}
+.mem button.on{background:#fff;color:var(--ink);border-color:#fff}
+.mem button.on small,.mem button.on i{color:#6d6478}
+.me{display:flex;align-items:center;gap:6px;font-size:12px;color:#cfc6db}
+.me input{
+  width:64px;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.25);color:#fff;
+  border-radius:8px;padding:7px 8px;font-size:14px;font-weight:700;font-family:inherit;text-align:right
+}
+
+/* ------- 顔の向き・表情の切替 ------- */
+.ctl{margin:8px 0 0;display:flex;flex-direction:column;gap:6px}
+.crow{
+  background:rgba(255,255,255,.05);border-radius:11px;padding:8px 9px;
+  display:grid;grid-template-columns:44px 1fr;grid-template-rows:auto auto;gap:5px 8px;align-items:center
+}
+.crow .who{grid-row:1 / span 2;font-size:11px;font-weight:800;line-height:1.3}
+.pills{display:flex;gap:4px}
+.pills button{
+  flex:1;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:#cfc6db;
+  border-radius:8px;padding:6px 0;font-size:10.5px;font-weight:700;font-family:inherit;min-width:0
+}
+.pills button.on{background:#fff;color:var(--ink);border-color:#fff}
+.pills.emo button.on{background:#ffe3ee;color:#b3185a;border-color:#ffe3ee}
+.pills.emo button.pin{background:var(--pink);color:#fff;border-color:var(--pink)}
+
+/* ------- ボタン ------- */
+.go{
+  width:100%;margin:14px 0 0;border:0;border-radius:15px;padding:17px 12px;
+  font-size:17px;font-weight:800;color:#fff;letter-spacing:.06em;
+  background:linear-gradient(135deg,var(--pink) 0%,#ff2f6e 45%,var(--purple) 100%);
+  box-shadow:0 10px 24px rgba(255,61,132,.35);font-family:inherit
+}
+.go:active{transform:translateY(1px);box-shadow:0 5px 14px rgba(255,61,132,.3)}
+.row{display:flex;gap:8px;margin-top:8px}
+.btn{
+  flex:1;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);
+  color:#fff;border-radius:12px;padding:12px 6px;font-size:12px;font-weight:700;
+  font-family:inherit
+}
+.btn:active{background:rgba(255,255,255,.14)}
+.btn.on{background:var(--pink);border-color:var(--pink)}
+
+/* ------- 設定 ------- */
+.sec{margin:20px 0 0}
+.sec>h2{font-size:10.5px;color:#a79bba;margin:0 2px 7px;font-weight:800;letter-spacing:.1em}
+.seg{display:flex;background:rgba(255,255,255,.06);border-radius:12px;padding:3px;gap:3px}
+.seg button{
+  flex:1;border:0;background:transparent;color:#c7bcd6;border-radius:9px;
+  padding:10px 2px;font-size:11.5px;font-weight:700;font-family:inherit;line-height:1.3
+}
+.seg button.on{background:#fff;color:var(--ink)}
+.opt{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  background:rgba(255,255,255,.05);border-radius:11px;padding:11px 12px;margin-top:7px;
+  font-size:12px;color:#e8e1f0
+}
+.opt small{display:block;color:#9d92ad;font-size:10px;margin-top:2px;line-height:1.4}
+.sw{position:relative;width:44px;height:26px;flex:0 0 auto}
+.sw input{position:absolute;opacity:0;width:100%;height:100%;margin:0}
+.sw i{position:absolute;inset:0;background:rgba(255,255,255,.18);border-radius:99px;transition:.15s}
+.sw i:after{
+  content:"";position:absolute;width:20px;height:20px;border-radius:99px;background:#fff;
+  top:3px;left:3px;transition:.15s
+}
+.sw input:checked + i{background:var(--mint)}
+.sw input:checked + i:after{left:21px}
+
+/* ------- お気に入り・履歴 ------- */
+.list{display:flex;flex-direction:column;gap:6px}
+.item{
+  display:flex;align-items:center;gap:9px;background:rgba(255,255,255,.05);
+  border-radius:11px;padding:10px 11px;font-size:12px
+}
+.item .t{flex:1;min-width:0;line-height:1.35}
+.item .t em{display:block;font-style:normal;color:#9d92ad;font-size:10px;margin-top:2px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item button{border:0;background:transparent;color:#8d82a0;font-size:16px;padding:2px 4px;font-family:inherit}
+.empty{color:#8d82a0;font-size:11px;padding:4px 2px}
+
+.note{
+  margin:22px 0 0;background:rgba(255,255,255,.05);border-left:3px solid var(--pink);
+  border-radius:0 11px 11px 0;padding:11px 12px;font-size:10.5px;color:#cfc6db;line-height:1.7
+}
+.note b{color:#fff}
+footer{text-align:center;color:#6f6580;font-size:10px;margin:18px 0 0;line-height:1.7}
+.toast{
+  position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));
+  transform:translateX(-50%) translateY(14px);
+  background:#fff;color:var(--ink);font-size:12px;font-weight:700;
+  padding:11px 18px;border-radius:99px;box-shadow:0 10px 30px rgba(0,0,0,.4);
+  opacity:0;pointer-events:none;transition:.2s;z-index:50;max-width:88vw;text-align:center
+}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.count{
+  position:fixed;inset:0;background:rgba(14,9,20,.92);display:none;
+  place-items:center;z-index:60;font-size:23vw;font-weight:800;color:#fff
+}
+.count.on{display:grid}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="notice" id="notice">
+  <span>うまく動かない場合は、右上のメニュー（…）から <b>Safari</b> や <b>Chrome</b> で開いてください。LINEなどのアプリ内ブラウザだと一部の機能が動かないことがあります。</span>
+  <button id="noticeX" aria-label="閉じる">✕</button>
+</div>
+<header>
+  <div class="mk">📸</div>
+  <div>
+    <h1>チェキポーズメーカー</h1>
+    <p id="sub">2人チェキのポーズを、1タップで決める</p>
+  </div>
+</header>
+
+<div class="seg mode" id="mode">
+  <button data-mode="duo" class="on">2人で撮る<br><small>あなた＋アイドル</small></button>
+  <button data-mode="solo">アイドル1人<br><small>ソロチェキ</small></button>
+</div>
+
+<div class="stage">
+<div class="film" id="film">
+  <div class="shot">
+    <div class="badge" id="badge">接触なし</div>
+    <svg id="art" viewBox="-65 -47 130 175" role="img" aria-label="ポーズの図"></svg>
+  </div>
+  <div class="memo">
+    <div class="dt" id="dt"></div>
+    <p class="nm" id="nm">ボタンを押してね</p>
+    <p class="ct" id="ct">「ポーズを決める」でランダムに1つ出ます</p>
+    <div class="sg">✎ サインはここに入る</div>
+  </div>
+</div>
+</div>
+
+<div class="say" id="say" hidden><b>伝え方</b><span id="sayT"></span></div>
+<div class="ctl" id="ctl"></div>
+
+<button class="go" id="go">ポーズを決める</button>
+<div class="row">
+  <button class="btn" id="fav">☆ お気に入り</button>
+  <button class="btn" id="share">シェア</button>
+  <button class="btn" id="cd">3･2･1</button>
+</div>
+
+<div class="sec">
+  <h2>相手のアイドル（身長差を図に反映）</h2>
+  <div class="mem" id="mem"></div>
+  <label class="opt">
+    <div>あなたの身長<small>図の身長差に使います</small></div>
+    <span class="me"><input type="number" id="me" min="130" max="210" step="1" inputmode="numeric"> cm</span>
+  </label>
+  <div class="opt" style="padding:8px 12px">
+    <div>あなたの見た目<small>図の髪型と服が変わります</small></div>
+    <div class="seg" id="sex" style="flex:0 0 150px">
+      <button data-sx="m" class="on">男性</button>
+      <button data-sx="f">女性</button>
+    </div>
+  </div>
+</div>
+
+<div class="sec">
+  <h2>設定</h2>
+  <label class="opt">
+    <div>立ち位置：あなたが左、アイドルさんが右<small>オフにすると左右が入れ替わります</small></div>
+    <span class="sw"><input type="checkbox" id="opL" checked><i></i></span>
+  </label>
+  <label class="opt">
+    <div>表情をランダムに変える<small>喜・楽・驚・照・キメ顔。オフだとポーズの標準の顔</small></div>
+    <span class="sw"><input type="checkbox" id="opE" checked><i></i></span>
+  </label>
+  <label class="opt">
+    <div>同じポーズを連続で出さない<small>直近に出たものを避けます</small></div>
+    <span class="sw"><input type="checkbox" id="opR" checked><i></i></span>
+  </label>
+  <label class="opt">
+    <div>ソロ：組み合わせの変わり種も出す<small>手の形 × 表情 × シチュエーションを掛け合わせて、3回に1回くらい生成します</small></div>
+    <span class="sw"><input type="checkbox" id="opX" checked><i></i></span>
+  </label>
+</div>
+
+<div class="sec">
+  <h2>お気に入り</h2>
+  <div class="list" id="favList"></div>
+</div>
+
+<div class="sec">
+  <h2>直近に出たポーズ</h2>
+  <div class="list" id="hisList"></div>
+</div>
+
+<footer>
+  ポーズ <span id="cntP"></span>種<br>
+  ホーム画面に追加すると、アプリみたいに開けます
+</footer>
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="count" id="countView"></div>
+
+<script>
+"use strict";
+/* ===========================================================
+   1. 座標系（胸から上＝バストアップ）
+   図は「からだの中心からの距離 dx」と「高さ y」で手の位置を指定し、
+   肩→ひじ→手を2リンクで描く。i＝相手側の手、o＝外側の手。
+   頭の中心 (0,22) 半径19／肩 y=52 幅±24／腰 y=118（ここで切れる）
+   =========================================================== */
+var T = {
+  faceP:[31,22], cheek:[22,33], chin:[8,43], mouth:[6,37], temple:[17,10],
+  ear:[15,2], up:[26,-2], chest:[12,70], cross:[-14,74], rest:[20,92],
+  midHi:[30,40], far:[48,26], shoulder:[36,46], eye:[10,32]
+};
+/* 各ポーズ: n 名前 / c コツ / say 一言の頼み方 / lv 接触レベル
+   a＝アイドル、b＝あなた。eyes/mouth は共通、ae/be で個別指定も可。 */
+var POSES = [
+ /* ---------- 接触なし ---------- */
+ {n:"ダブルピース",say:"両手でピースお願いします",lv:0,
+  c:"まずはこれ。二人とも顔の横でピース、肩だけ少し寄せる",
+  a:{i:T.faceP,io:"peace",o:T.faceP,oo:"peace"},b:{i:T.faceP,io:"peace",o:T.faceP,oo:"peace"}},
+ {n:"顔の横ピース",say:"顔の横でピースで",lv:0,
+  c:"外側の手だけピース。内側の手は胸元で軽く。顔が引き立つ王道",
+  a:{o:T.faceP,oo:"peace",i:T.chest,io:"plain"},b:{o:T.faceP,oo:"peace",i:T.chest,io:"plain"}},
+ {n:"胸の前ピース",say:"胸の前でピースを合わせましょう",lv:0,
+  c:"ピースを胸の高さに。顔が隠れないので表情が残る",
+  a:{i:[14,66],io:"peace",o:[14,66],oo:"peace"},b:{i:[14,66],io:"peace",o:[14,66],oo:"peace"}},
+ {n:"猫耳",say:"猫耳お願いします",lv:0,
+  c:"両手を頭の上で丸める。口を「ω」にすると猫っぽい",
+  a:{i:T.ear,io:"open",o:T.ear,oo:"open"},b:{i:T.ear,io:"open",o:T.ear,oo:"open"},mouth:"pout"},
+ {n:"うさ耳",say:"うさ耳で",lv:0,
+  c:"ピースを頭の上に立てる。片方だけ折ると垂れ耳",
+  a:{i:T.ear,io:"peace",o:T.ear,oo:"peace"},b:{i:T.ear,io:"peace",o:T.ear,oo:"peace"}},
+ {n:"ガオー",say:"ガオーで",lv:0,
+  c:"両手を顔の横で爪に。歯を見せると強い。10月はハロウィン感",
+  a:{i:[26,30],io:"open",o:[26,30],oo:"open"},b:{i:[26,30],io:"open",o:[26,30],oo:"open"},mouth:"teeth"},
+ {n:"あご下で指ハート",say:"あごの下で指ハートで",lv:0,
+  c:"指ハートをあごの下に置く。首を少し傾けると決まる",
+  a:{i:T.chin,io:"heart",o:T.chest,oo:"plain"},b:{i:T.chin,io:"heart",o:T.chest,oo:"plain"},tilt:7},
+ {n:"両手ハート（胸の前）",say:"両手でハートお願いします",lv:0,
+  c:"自分の両手でハート。胸の前に置くと顔と一緒に写る",fx:{k:"heartEach",y:62,r:11},
+  a:{i:[8,66],io:"plain",o:[8,66],oo:"plain"},b:{i:[8,66],io:"plain",o:[8,66],oo:"plain"}},
+ {n:"離れてハート",say:"離れたハートで（手は触れずに）",lv:0,
+  c:"内側の手を一本ずつ出して、触れない距離で大きなハート。接触なしの定番",
+  fx:{k:"heart",y:42,r:18},
+  a:{i:[23,46],io:"plain",o:T.chest,oo:"plain"},b:{i:[23,46],io:"plain",o:T.chest,oo:"plain"}},
+ {n:"ほっぺに手",say:"ほっぺに手を添えて",lv:0,
+  c:"片手をほっぺに添えて、首をかしげる。にゃんにゃん風にもなる",
+  a:{o:T.cheek,oo:"open",i:T.chest,io:"plain"},b:{o:T.cheek,oo:"open",i:T.chest,io:"plain"},tilt:9},
+ {n:"おやすみポーズ",say:"おやすみポーズで",lv:0,
+  c:"両手を合わせてほっぺに添える。目を閉じると穏やかでかわいい",
+  a:{i:T.cheek,io:"open",o:[-19,30],oo:"open"},b:{i:T.cheek,io:"open",o:[-19,30],oo:"open"},
+  eyes:"shut",tilt:12},
+ {n:"頬杖",say:"頬杖ポーズで",lv:0,
+  c:"グーをあごに当てて頬杖。テーブルがなくても空中で成立する",
+  a:{o:T.chin,oo:"fist",i:T.chest,io:"plain"},b:{o:T.chin,oo:"fist",i:T.chest,io:"plain"},tilt:6},
+ {n:"振り向き",say:"私がカメラを見てるので、こっちを振り向いてもらえますか",lv:0,
+  c:"あなたはカメラ、アイドルさんはあなたを見る。目線が交差して“リアコ感”",
+  a:{i:T.chest,io:"plain",o:T.chest,oo:"plain"},b:{i:T.chest,io:"plain",o:T.faceP,oo:"peace"},
+  aturn:true,ae:"side",be:"dot",mouth:"smile"},
+ {n:"見つめ合う",say:"見つめ合いで",lv:0,
+  c:"二人でお互いを見る。カメラは見ない。口角だけ上げる",
+  a:{i:T.chest,io:"plain",o:T.chest,oo:"plain"},b:{i:T.chest,io:"plain",o:T.chest,oo:"plain"},
+  aturn:true,bturn:true,eyes:"side",mouth:"smile"},
+ {n:"横顔ふたり",say:"少し斜め向きで",lv:0,
+  c:"二人とも少し外を向いて、目だけカメラへ。ドラマチックな変化球",
+  a:{i:T.chest,io:"plain",o:T.chest,oo:"plain"},b:{i:T.chest,io:"plain",o:T.chest,oo:"plain"},
+  tiltOut:true,aturn:"out",bturn:"out",aemo:"cool",bemo:"cool"},
+ {n:"投げキッス",say:"投げキッスで",lv:0,
+  c:"手を口元に当てて、カメラに向けて飛ばす直前。片目をつぶる",
+  a:{o:T.mouth,oo:"open",i:T.chest,io:"plain"},b:{o:T.mouth,oo:"open",i:T.chest,io:"plain"},
+  eyes:"wink",mouth:"pout"},
+ {n:"口元ハート",say:"口元に指ハートで",lv:0,
+  c:"指ハートを口の前に。チュー風に見えてかわいい",
+  a:{o:T.mouth,oo:"heart",i:T.chest,io:"plain"},b:{o:T.mouth,oo:"heart",i:T.chest,io:"plain"},
+  mouth:"pout"},
+ {n:"ウインク（アイドルさんだけ）",say:"ウインクお願いします",lv:0,
+  c:"アイドルさんがウインク、あなたは普通にニコッ。盛れ度が上がる",
+  a:{o:T.faceP,oo:"peace",i:T.chest,io:"plain"},b:{o:T.faceP,oo:"peace",i:T.chest,io:"plain"},
+  ae:"wink",be:"dot"},
+ {n:"二人でウインク",say:"二人でウインクしましょう",lv:0,
+  c:"片目をつぶってピース。つぶる目は外側が自然",
+  a:{o:T.faceP,oo:"peace",i:T.chest,io:"plain"},b:{o:T.faceP,oo:"peace",i:T.chest,io:"plain"},
+  eyes:"wink"},
+ {n:"キラキラ",say:"キラキラポーズで",lv:0,fx:{k:"spark"},
+  c:"両手を顔の横で指を広げる。二人で同じにすると統一感",
+  a:{i:[30,26],io:"open",o:[30,26],oo:"open"},b:{i:[30,26],io:"open",o:[30,26],oo:"open"}},
+ {n:"ツッコミ",say:"私がツッコむので、笑ってもらえますか",lv:0,
+  c:"あなたが指さし、アイドルさんはほっぺに手で笑う。会話してる1枚になる",
+  a:{i:T.cheek,io:"open",o:T.cheek,oo:"open"},b:{i:[34,30],io:"point",o:T.chest,oo:"plain"},
+  aemo:"fun",bemo:"anger",bturn:true},
+ {n:"お互いを指さす",say:"お互いを指さしましょう",lv:0,
+  c:"内側の手で相手を指さす。顔はカメラ、指だけ相手に",
+  a:{i:[34,34],io:"point",o:T.chest,oo:"plain"},b:{i:[34,34],io:"point",o:T.chest,oo:"plain"},
+  mouth:"teeth"},
+ {n:"ひそひそ",say:"ひそひそ話のポーズで",lv:0,
+  c:"アイドルさんが口元に手を添えて耳打ちのフリ。あなたは目を閉じて聞く",
+  a:{i:[24,32],io:"open",o:T.chest,oo:"plain"},b:{i:T.chest,io:"plain",o:T.chest,oo:"plain"},
+  aturn:true,ae:"side",be:"shut",tilt:8},
+ {n:"しーっ",say:"しーっのポーズで",lv:0,
+  c:"人差し指を口元へ。二人そろえると物語っぽくなる",
+  a:{o:T.mouth,oo:"point",i:T.chest,io:"plain"},b:{o:T.mouth,oo:"point",i:T.chest,io:"plain"},
+  mouth:"pout"},
+ {n:"照れ隠し",say:"照れ隠しポーズで",lv:0,
+  c:"両手で口元を隠して、目だけ笑う",
+  a:{i:[7,38],io:"open",o:[7,38],oo:"open"},b:{i:[7,38],io:"open",o:[7,38],oo:"open"},aemo:"shy",bemo:"shy"},
+ {n:"もしもし",say:"もしもしポーズで",lv:0,
+  c:"小指と親指を立てて耳元へ。二人で通話中の顔",
+  a:{o:[20,22],oo:"open",i:T.chest,io:"plain"},b:{o:[20,22],oo:"open",i:T.chest,io:"plain"},tilt:10},
+ {n:"ビシッと敬礼",say:"敬礼で",lv:0,
+  c:"外の手でこめかみへ。背筋を伸ばして真顔ぎみ",
+  a:{o:T.temple,oo:"open",i:T.chest,io:"plain"},b:{o:T.temple,oo:"open",i:T.chest,io:"plain"}},
+ {n:"腕組みクール",say:"腕組みでクールに",lv:0,
+  c:"二人で腕を組んで真顔。笑わないほうが強い",
+  a:{i:T.cross,io:"fist",o:T.cross,oo:"fist"},b:{i:T.cross,io:"fist",o:T.cross,oo:"fist"},
+  aemo:"cool",bemo:"cool"},
+ {n:"OKのぞき",say:"OKの穴から目をのぞかせましょう",lv:0,
+  c:"両手でOKを作って、その穴から目だけ出す",
+  a:{i:T.eye,io:"ok",o:T.eye,oo:"ok"},b:{i:T.eye,io:"ok",o:T.eye,oo:"ok"}},
+ {n:"お祈りポーズ",say:"お祈りポーズで",lv:0,
+  c:"胸の前で手を合わせる。目を閉じると清楚",
+  a:{i:[6,60],io:"open",o:[6,62],oo:"open"},b:{i:[6,60],io:"open",o:[6,62],oo:"open"},eyes:"shut"},
+ {n:"ダブルガッツ",say:"ガッツポーズで",lv:0,
+  c:"両手グーを上げて勝利の顔。声も出すと揃う",
+  a:{i:T.up,io:"fist",o:T.up,oo:"fist"},b:{i:T.up,io:"fist",o:T.up,oo:"fist"},mouth:"teeth"},
+ {n:"枚数を指で",say:"今日○枚目なので、指で○を出しましょう",lv:0,
+  c:"今日何枚目かを指で。1枚目は人差し指、2枚目はピース、3枚目は3本",
+  a:{o:T.faceP,oo:"point",i:T.chest,io:"plain"},b:{o:T.faceP,oo:"peace",i:T.chest,io:"plain"}},
+ {n:"ハイタッチ寸止め",say:"ハイタッチの寸止めで",lv:0,
+  c:"手のひらを向かい合わせて、くっつけない。間の1cmが絵になる",
+  fx:{k:"tap",y:28},
+  a:{i:[29,24],io:"open",o:T.chest,oo:"plain"},b:{i:[29,24],io:"open",o:T.chest,oo:"plain"}},
+ {n:"ミニハート頭上",say:"頭の上に小さいハートで",lv:0,
+  c:"両手で小さいハートを頭の上に。ひじは張らない",fx:{k:"heartEach",y:-4,r:10},
+  a:{i:[8,0],io:"plain",o:[8,0],oo:"plain"},b:{i:[8,0],io:"plain",o:[8,0],oo:"plain"}},
+ {n:"じゃんけん",say:"じゃんけんの手を出しましょう",lv:0,joke:true,
+  c:"胸の前でじゃんけん。勝ち負けは撮ったあとの話のタネ",
+  a:{i:[14,64],io:"peace",o:T.chest,oo:"plain"},b:{i:[14,64],io:"fist",o:T.chest,oo:"plain"},
+  mouth:"teeth"},
+ {n:"ほっぺぷくー",say:"ほっぺぷくーで",lv:0,joke:true,
+  c:"ほっぺを膨らませて、自分の指でつん",
+  a:{o:T.cheek,oo:"point",i:T.chest,io:"plain"},b:{o:T.cheek,oo:"point",i:T.chest,io:"plain"},
+  mouth:"pout"},
+ {n:"変顔",say:"変顔で1枚！",lv:0,joke:true,
+  c:"思いきり崩す1枚。笑いが残るのはだいたいこれ",
+  a:{i:[26,36],io:"open",o:[26,36],oo:"open"},b:{i:[26,36],io:"open",o:[26,36],oo:"open"},
+  aemo:"surprise",bemo:"anger"},
+
+ /* ---------- シチュエーション系（note記事「ペアチェキのポーズ」を参考に構成） ---------- */
+ {n:"顔殴り（寸止め）",say:"殴るフリをするので、驚いた顔してもらえますか",lv:0,joke:true,gap:50,
+  c:"あなたのグーを相手のほっぺの手前で止める。当てない。アイドルさんは驚き顔",
+  a:{i:T.chest,io:"plain",o:[26,36],oo:"open"},b:{i:[44,28],io:"fist",o:T.chest,oo:"plain"},
+  aemo:"surprise",bemo:"anger"},
+ {n:"誕生日ケーキ",say:"ケーキの火を消す感じでお願いします",lv:0,gap:50,
+  c:"あなたが両手でケーキを差し出し、アイドルさんがロウソクを吹き消す。誕生日の前後に",
+  fx:{k:"cake",y:54},
+  a:{i:[14,64],io:"plain",o:T.chest,oo:"plain"},b:{i:[25,62],io:"open",o:[6,66],oo:"open"},
+  aturn:true,am:"o",ae:"shut",bemo:"joy"},
+ {n:"自撮り風",say:"自撮りっぽく撮りましょう",lv:1,gap:44,
+  c:"あなたが外側の手でスマホを高く持つフリ。二人とも少し上を見て、顔を寄せる",
+  a:{i:T.chest,io:"plain",o:T.faceP,oo:"peace"},b:{i:T.chest,io:"plain",o:[40,-6],oo:"fist"},
+  aturn:"up",bturn:"up",tilt:8},
+ {n:"釣り",say:"釣り竿を構えてもらえますか。私は魚やります",lv:0,joke:true,gap:52,
+  c:"アイドルさんが竿を構えるフリ、あなたは釣られた魚の口。ネタ枚",
+  a:{i:[20,50],io:"fist",o:[36,20],oo:"fist"},b:{i:[26,36],io:"open",o:[26,36],oo:"open"},
+  aemo:"fun",bm:"pout",be:"big"},
+ {n:"チャリで来た",say:"自転車のハンドルを握る感じで、キメ顔で",lv:0,joke:true,
+  c:"二人ともハンドルを握るフリでキメ顔。何のポーズか説明できないのが味",
+  a:{i:[16,66],io:"fist",o:[16,66],oo:"fist"},b:{i:[16,66],io:"fist",o:[16,66],oo:"fist"},
+  aemo:"cool",bemo:"cool"},
+ {n:"ライブ風",say:"ライブやってる感じで",lv:0,
+  c:"アイドルさんはマイクを持つフリ、あなたは腕を振り上げてコール",
+  a:{i:[30,-2],io:"open",o:T.mouth,oo:"fist"},b:{i:T.chest,io:"plain",o:T.up,oo:"fist"},
+  aemo:"joy",bm:"teeth"},
+ {n:"その本、取って！",say:"高いところの本を取るフリをしましょう",lv:0,gap:52,
+  c:"学校風。アイドルさんが上の棚に手を伸ばし、あなたが取ってあげる。身長差があるほど楽しい",
+  fx:{k:"book",y:-26},
+  a:{i:[24,-8],io:"open",o:T.chest,oo:"plain"},b:{i:[20,-14],io:"open",o:T.chest,oo:"plain"},
+  aturn:"up",aemo:"surprise",bemo:"fun"},
+ {n:"ここ見て（注目）",say:"今日の○○を二人で指さしましょう",lv:0,gap:50,
+  c:"髪飾りや衣装の見せたいところを、二人で同じ場所を指さす",
+  a:{i:T.chest,io:"plain",o:[16,4],oo:"point"},b:{i:[44,6],io:"point",o:T.chest,oo:"plain"},
+  aemo:"fun",bemo:"fun"},
+ {n:"あーん",say:"あーんのフリをしてもいいですか",lv:1,gap:48,
+  c:"あなたが食べ物を差し出すフリ、アイドルさんは口を開けて待つ。手は口元の手前で止める",
+  a:{i:T.chest,io:"plain",o:T.chest,oo:"plain"},b:{i:[44,36],io:"ok",o:T.chest,oo:"plain"},
+  aturn:true,am:"o",bemo:"fun"},
+ {n:"運転",say:"運転してもらえますか。私、助手席で驚きます",lv:0,joke:true,
+  c:"アイドルさんがハンドルを握って運転、あなたは助手席で驚くリアクション",
+  a:{i:[18,62],io:"fist",o:[18,62],oo:"fist"},b:{i:[24,36],io:"open",o:[24,36],oo:"open"},
+  aemo:"cool",bemo:"surprise",bturn:true},
+ {n:"盆踊り",say:"盆踊りで",lv:0,
+  c:"両手を同じ側に上げて首を傾ける。夏っぽい衣装の日に",
+  a:{i:[14,8],io:"open",o:[34,10],oo:"open"},b:{i:[14,8],io:"open",o:[34,10],oo:"open"},
+  tilt:6,tiltOut:true,aemo:"fun",bemo:"fun"},
+ {n:"ニコニコ指",say:"指で口角を上げるポーズで",lv:0,
+  c:"両手の人差し指で口角を上げる。声が出せない日でも笑顔になる",
+  a:{i:[9,38],io:"point",o:[9,38],oo:"point"},b:{i:[9,38],io:"point",o:[9,38],oo:"point"},
+  mouth:"smile"},
+ {n:"タオル掲げ",say:"タオルを掲げるので、好きなポーズお願いします",lv:0,gap:58,
+  c:"あなたは持ち込みタオルを頭の上に掲げる。アイドルさんは自由にポーズ",
+  fx:{k:"banner",y:-8,t:"LOVE"},
+  a:{i:T.faceP,io:"peace",o:T.faceP,oo:"peace"},b:{i:[20,-2],io:"fist",o:[20,-2],oo:"fist"},
+  aemo:"joy"},
+ {n:"指示ボード",say:"ボードに書いたポーズをお願いします",lv:0,gap:58,
+  c:"あなたがボードを胸の前で掲げ、アイドルさんがそのとおりにする。後で見返してもわかりやすい",
+  fx:{k:"board",y:60,t:"うさ耳"},
+  a:{i:T.ear,io:"peace",o:T.ear,oo:"peace"},b:{i:[17,60],io:"fist",o:[17,60],oo:"fist"},
+  aemo:"joy"},
+ {n:"指示ボード（ウインク）",say:"ボードのとおり、ウインクお願いします",lv:0,gap:58,
+  c:"ボードに「ウインク」。アイドルさんは顔の横でピースしてウインク",
+  fx:{k:"board",y:60,t:"ウインク"},
+  a:{o:T.faceP,oo:"peace",i:T.chest,io:"plain"},b:{i:[17,60],io:"fist",o:[17,60],oo:"fist"},
+  ae:"wink",am:"smile",bemo:"joy"},
+ {n:"指示ボード（あっかんべー）",say:"ボードのとおり、あっかんべーで",lv:0,joke:true,gap:58,
+  c:"ボードに「あっかんべー」。アイドルさんは舌を出して、片手で下まぶたを引くフリ",
+  fx:{k:"board",y:60,t:"あっかんべー"},
+  a:{o:[12,30],oo:"point",i:T.chest,io:"plain"},b:{i:[17,60],io:"fist",o:[17,60],oo:"fist"},
+  ae:"wink",am:"tongue",bemo:"fun"},
+ {n:"ピッチャーとバッター",say:"野球で。私がバッターやります",lv:0,joke:true,gap:56,
+  c:"アイドルさんがピッチャー、あなたがバッター。2枚続けて撮るとパラパラ漫画になる",
+  a:{i:[10,66],io:"fist",o:[30,-4],oo:"fist"},b:{i:[24,20],io:"fist",o:[-22,24],oo:"fist"},
+  aemo:"cool",bemo:"anger"},
+ {n:"パラパラ漫画②（打った！）",say:"さっきの続きで、打った瞬間をお願いします",lv:0,joke:true,gap:56,
+  c:"2枚目。あなたはバットを振り抜いて、アイドルさんは打球を見上げて驚く。曲の振付を順番に撮るのにも使える",
+  a:{i:T.chest,io:"plain",o:[20,-8],oo:"open"},b:{i:[-30,44],io:"fist",o:[-26,40],oo:"fist"},
+  aturn:"up",aemo:"surprise",bemo:"joy",bm:"teeth"},
+ {n:"クリスマスっぽく",say:"クリスマスっぽい感じで",lv:0,
+  c:"頭の上で両手を合わせてツリーの三角。「〇〇っぽい感じで」の雑な頼み方でも意外と形になる",
+  a:{i:[6,-8],io:"open",o:[6,-8],oo:"open"},b:{i:[6,-8],io:"open",o:[6,-8],oo:"open"},
+  aemo:"joy",bemo:"joy"},
+ {n:"星やって！",say:"星のポーズやってください",lv:0,
+  c:"両手を斜め上に開いて星。内側の手は相手に当たらないよう低めに",
+  a:{i:[26,16],io:"open",o:[42,12],oo:"open"},b:{i:[26,16],io:"open",o:[42,12],oo:"open"},
+  aemo:"fun",bemo:"fun"},
+ {n:"しゃぶしゃぶ",say:"しゃぶしゃぶやってください",lv:0,joke:true,
+  c:"箸で肉をくぐらせるフリ。「〇〇やって！」の無茶振り枚。困り顔も味",
+  a:{i:[16,56],io:"ok",o:T.chest,oo:"plain"},b:{i:[16,56],io:"ok",o:T.chest,oo:"plain"},
+  aemo:"sad",bemo:"fun"},
+ {n:"グループの決めポーズ",say:"グループの決めポーズを一緒にやりたいです",lv:0,
+  c:"推しグループの決めポーズを二人で揃える。アイドルさんに教えてもらうのも楽しい",
+  a:{i:T.chest,io:"fist",o:[30,-4],oo:"point"},b:{i:T.chest,io:"fist",o:[30,-4],oo:"point"},
+  aemo:"cool",bemo:"cool"},
+
+ /* ---------- 軽い接触OK ---------- */
+ {n:"半分ずつハート",say:"二人でハートお願いします",lv:1,gap:50,
+  c:"内側の手を合わせて大きなハート。高さを揃えると形がきれい",fx:{k:"heart",y:40,r:17},
+  a:{i:[25,44],io:"plain",o:T.chest,oo:"plain"},b:{i:[25,44],io:"plain",o:T.chest,oo:"plain"}},
+ {n:"肩を寄せてピース",say:"肩を寄せてピースで",lv:1,gap:46,
+  c:"肩だけ触れて外の手でピース。顔は内側に少し傾ける",
+  a:{o:T.faceP,oo:"peace",i:T.chest,io:"plain"},b:{o:T.faceP,oo:"peace",i:T.chest,io:"plain"},tilt:9},
+ {n:"ひじを組む",say:"ひじを組んでいいですか",lv:1,gap:48,
+  c:"腕ではなくひじを軽く組む。近すぎず写りがきれい",
+  a:{i:[22,74],io:"plain",o:T.chest,oo:"fist"},b:{i:[22,74],io:"plain",o:T.chest,oo:"fist"}},
+ {n:"二人で手フレーム",say:"手でフレームを作りましょう",lv:1,gap:60,
+  c:"四つの手で四角を作って、その中に顔を入れる",fx:{k:"box",x:-54,y:-2,w:108,h:48},
+  a:{o:[24,-2],oo:"open",i:[-24,46],io:"open"},b:{o:[24,-2],oo:"open",i:[-24,46],io:"open"}},
+ {n:"グータッチ",say:"グータッチで",lv:1,gap:60,
+  c:"胸の高さでこつん。腕を伸ばしきらないと近くて可愛い",fx:{k:"tap",y:56},
+  a:{i:[30,56],io:"fist",o:T.chest,oo:"plain"},b:{i:[30,56],io:"fist",o:T.chest,oo:"plain"},
+  mouth:"teeth"},
+ {n:"指ハート合わせ",say:"指ハートをくっつけましょう",lv:1,gap:56,
+  c:"二人の指ハートを中央でくっつける。顔はカメラへ",fx:{k:"heart",y:44,r:12},
+  a:{i:[28,48],io:"plain",o:T.chest,oo:"plain"},b:{i:[28,48],io:"plain",o:T.chest,oo:"plain"}},
+ {n:"肩に手",say:"肩に手を置いてもいいですか",lv:1,gap:48,
+  c:"片手を相手の肩へ。のせるだけ、握らない",
+  a:{i:T.shoulder,io:"open",o:T.faceP,oo:"peace"},b:{i:T.chest,io:"plain",o:T.faceP,oo:"peace"},tilt:7},
+ {n:"ハイタッチ",say:"ハイタッチで",lv:1,gap:60,
+  c:"手のひらをぱちん。笑顔は大きめに",
+  a:{i:[30,24],io:"open",o:T.chest,oo:"plain"},b:{i:[30,24],io:"open",o:T.chest,oo:"plain"},
+  mouth:"teeth"},
+
+ /* ---------- 密着OK ---------- */
+ {n:"肩を抱いてピース",say:"肩を組んでいいですか",lv:2,gap:42,
+  c:"外側の手でピース、内側の手を相手の肩へ回す",
+  a:{i:T.shoulder,io:"open",o:T.faceP,oo:"peace"},b:{i:T.chest,io:"plain",o:T.faceP,oo:"peace"},tilt:8},
+ {n:"ほっぺくっつけ",say:"ほっぺたくっつけてもいいですか",lv:2,gap:40,
+  c:"顔を寄せて、二人で同じ方向に首を傾ける。距離が近い定番",
+  a:{i:T.chest,io:"peace",o:T.chest,oo:"peace"},b:{i:T.chest,io:"peace",o:T.chest,oo:"peace"},tilt:14},
+ {n:"頭こつん",say:"頭を寄せてもいいですか",lv:2,gap:42,
+  c:"頭を軽く寄せ合うだけ。手は自由でいい",
+  a:{i:T.chest,io:"plain",o:T.faceP,oo:"peace"},b:{i:T.chest,io:"plain",o:T.faceP,oo:"peace"},tilt:16},
+ {n:"頭の上でハート",say:"頭の上で大きいハートお願いします",lv:2,gap:44,
+  c:"内側の腕をまっすぐ上へ。頭の上でハートを合わせる",fx:{k:"heart",y:-4,r:15},
+  a:{i:[22,2],io:"plain",o:T.chest,oo:"fist"},b:{i:[22,2],io:"plain",o:T.chest,oo:"fist"}},
+ {n:"腕を組む",say:"腕を組んでもいいですか",lv:2,gap:40,
+  c:"内側の腕を組んで、頭を内側に傾ける。思い出感のある1枚",
+  a:{i:[20,72],io:"plain",o:T.faceP,oo:"peace"},b:{i:[20,72],io:"plain",o:T.chest,oo:"plain"},tilt:10},
+ {n:"ハグ風（斜め後ろから）",say:"後ろから肩に手を回してもいいですか",lv:2,gap:26,
+  c:"あなたが斜め後ろから、片手を肩に、もう片手を前に回す。アイドルさんは前でピース",behind:true,
+  a:{i:T.faceP,io:"peace",o:T.faceP,oo:"peace"},b:{i:[2,52],io:"open",o:[-33,56],oo:"open"},tilt:6}
+];
+
+/* ---------- ソロチェキ（アイドル1人）。dir=-1 なので o＝画面右の手、i＝画面左の手。
+   i の x を負にすると画面右側に来る（両手を同じ側に寄せるとき） ---------- */
+var SOLO_POSES = [
+ /* かわいい・王道 */
+ {n:"両手で大きなハート",cat:"王道",say:"両手でハートお願いします",solo:true,lv:0,
+  c:"胸の前で大きめに。指先まで丸く作るとアイドル感が出る",
+  a:{i:[11,62],io:"open",o:[11,62],oo:"open"},fx:{k:"heart",y:60,r:13},aemo:"joy"},
+ {n:"ほっぺ横の指ハート",cat:"王道",say:"ほっぺの横で指ハートで",solo:true,lv:0,
+  c:"指ハートを頬に添えるくらい近く。首を少し傾けるとあざとい",
+  a:{o:T.cheek,oo:"heart",i:T.chest,io:"plain"},tilt:-5,aemo:"shy"},
+ {n:"顔の横ピース",cat:"王道",say:"顔の横でピースください",solo:true,lv:0,
+  c:"顔に添えるくらい近く出す。小顔に写る",
+  a:{o:T.faceP,oo:"peace",i:T.chest,io:"plain"},tilt:-4},
+ {n:"ダブルピース満面の笑み",cat:"王道",say:"ダブルピースで！",solo:true,lv:0,
+  c:"王道の中の王道。歯を見せて笑う",
+  a:{i:T.faceP,io:"peace",o:T.faceP,oo:"peace"},aemo:"joy"},
+ {n:"うさ耳",cat:"王道",say:"うさ耳お願いします",solo:true,lv:0,
+  c:"頭の上でピースを立てる。首を傾けると垂れ耳感",
+  a:{i:T.ear,io:"peace",o:T.ear,oo:"peace"},tilt:5},
+ {n:"猫耳",cat:"王道",say:"猫耳で！",solo:true,lv:0,
+  c:"手を小さく丸めて耳に。口を「ω」に",
+  a:{i:T.ear,io:"open",o:T.ear,oo:"open"},mouth:"pout"},
+ {n:"くまポーズ（がおー）",cat:"王道",say:"くまさんのがおーで",solo:true,lv:0,
+  c:"丸い手を顔の横に。口を開けて「がおー」",
+  a:{i:[26,30],io:"open",o:[26,30],oo:"open"},mouth:"teeth",aemo:"fun"},
+ {n:"おやすみポーズ",cat:"王道",say:"おやすみポーズで",solo:true,lv:0,
+  c:"両手を合わせて頬に当て、目を閉じる。首を傾ける",
+  a:{i:[-19,37],io:"open",o:[23,33],oo:"open"},eyes:"shut",mouth:"smile",tilt:-9},
+ {n:"ほっぺに手で照れ",cat:"王道",say:"ほっぺに手を添えて照れた感じで",solo:true,lv:0,
+  c:"手の甲を頬に。目線を少し外すと照れ感が出る",
+  a:{o:T.cheek,oo:"open",i:T.chest,io:"plain"},aemo:"shy",tilt:-4},
+ {n:"髪型アピール",cat:"王道",say:"髪を触りながらでお願いします",solo:true,lv:0,
+  c:"毛先や前髪を軽くつまむ。髪型を変えた日に",
+  a:{o:[24,14],oo:"ok",i:T.chest,io:"plain"},aemo:"fun"},
+ /* あざと可愛い */
+ {n:"つんつん",cat:"あざと",say:"つんつんポーズで",solo:true,lv:0,
+  c:"人差し指をカメラ側に出して、甘めの表情",
+  a:{o:[16,50],oo:"point",i:T.chest,io:"plain"},aemo:"shy",tilt:3},
+ {n:"にゃんポーズ",cat:"あざと",say:"にゃんってして",solo:true,lv:0,
+  c:"両手を胸の前で丸めて、首を傾ける",
+  a:{i:[12,58],io:"fist",o:[12,58],oo:"fist"},mouth:"pout",tilt:6},
+ {n:"ウインク指ハート",cat:"あざと",say:"ウインクで指ハートお願いします",solo:true,lv:0,
+  c:"あざとさMAX。指ハートは目の高さに",
+  a:{o:T.eye,oo:"heart",i:T.chest,io:"plain"},eyes:"wink",mouth:"smile"},
+ {n:"内緒だよ",cat:"あざと",say:"内緒だよポーズで",solo:true,lv:0,
+  c:"人差し指を口元に。目線はカメラ",
+  a:{o:T.mouth,oo:"point",i:T.chest,io:"plain"},eyes:"dot",mouth:"smile"},
+ {n:"きゅるん顔",cat:"あざと",say:"両手をほっぺに添えて",solo:true,lv:0,
+  c:"両手で顔を包む。目を大きく開けて",
+  a:{i:T.cheek,io:"open",o:T.cheek,oo:"open"},eyes:"big",mouth:"smile"},
+ /* クール・綺麗 */
+ {n:"振り向き横顔",cat:"クール",say:"振り向く感じで横顔ください",solo:true,lv:0,
+  c:"体はそのまま、顔だけ外へ。髪の流れが映える",
+  a:{o:T.chest,oo:"plain",i:T.rest,io:"plain"},aturn:"out",aemo:"cool"},
+ {n:"腰に手でモデル風",cat:"クール",say:"腰に手を当ててモデルっぽく",solo:true,lv:0,
+  c:"片手を腰、肩を少し引く。表情はキメ",
+  a:{o:[30,98],oo:"fist",i:T.chest,io:"plain"},aemo:"cool",tilt:-3},
+ {n:"顎に手でクール",cat:"クール",say:"顎に手を添えてクールに",solo:true,lv:0,
+  c:"指を軽く顎に。口角だけ上げる",
+  a:{o:T.chin,oo:"plain",i:T.chest,io:"plain"},aemo:"cool"},
+ {n:"遠くを見る",cat:"クール",say:"目線を外して遠くを見る感じで",solo:true,lv:0,
+  c:"カメラの少し上を見る。大人っぽい雰囲気",
+  a:{o:T.chest,oo:"plain",i:T.rest,io:"plain"},aturn:"up",aemo:"cool"},
+ /* ネタ・ゆるかわ */
+ {n:"ガッツポーズ",cat:"ネタ",say:"ガッツポーズで元気に！",solo:true,lv:0,
+  c:"両こぶしを肩の高さに。歯を見せて明るく",
+  a:{i:[28,42],io:"fist",o:[28,42],oo:"fist"},aemo:"joy",mouth:"teeth"},
+ /* note記事「ソロチェキ編」から追加 */
+ {n:"グループの決めポーズ",cat:"王道",say:"グループのポーズでお願いします",solo:true,lv:0,
+  c:"所属グループ固有のポーズ。初めて撮るときにも頼みやすい",
+  a:{o:[30,-4],oo:"point",i:T.chest,io:"fist"},aemo:"cool"},
+ {n:"頭のせピース",cat:"王道",say:"頭の上でピースしてください",solo:true,lv:0,
+  c:"ピースを頭にのせる。首を少し傾けると可愛い",
+  a:{o:[6,-4],oo:"peace",i:T.chest,io:"plain"},tilt:-5,aemo:"joy"},
+ {n:"ニコニコ指",cat:"あざと",say:"ニコニコ指のポーズでお願いします",solo:true,lv:0,
+  c:"両手の人差し指で口角を押し上げる。笑顔と相性がいい",
+  a:{i:[9,38],io:"point",o:[9,38],oo:"point"},mouth:"smile"},
+ {n:"グーで顔を挟む",cat:"あざと",say:"両手をグーにして顔の横にお願いします",solo:true,lv:0,
+  c:"両こぶしで左右から顔を挟む。バストアップにちょうど収まる",
+  a:{i:[23,30],io:"fist",o:[23,30],oo:"fist"},aemo:"joy",tilt:-4},
+ {n:"ラーメンを食べるマイム",cat:"ネタ",say:"ラーメン食べてる感じでお願いします",solo:true,lv:0,
+  c:"片手は箸、片手はどんぶり。すする口にする。「チェキ飯」と合わせても",
+  a:{o:[18,42],oo:"ok",i:[12,60],io:"open"},mouth:"o",eyes:"shut",tilt:-3},
+ {n:"飲み物を飲むマイム",cat:"ネタ",say:"何か飲んでる感じでお願いします",solo:true,lv:0,
+  c:"コップを持つフリで口元へ。目を閉じると美味しそう",
+  a:{o:[8,38],oo:"fist",i:T.chest,io:"plain"},eyes:"shut",mouth:"o",aturn:"up"},
+
+ /* ---- 追加分（表情・シチュエーション・演技・用途） ---- */
+ /* 表情系 */
+ {n:"しくしく",cat:"ネタ",say:"泣いてる感じで、両手で目をこすって",solo:true,lv:0,
+  c:"両こぶしを目の下に。しょんぼり顔で",
+  a:{i:[10,32],io:"fist",o:[10,32],oo:"fist"},aemo:"sad",tilt:-4},
+ {n:"ぷんぷん",cat:"表情",say:"ぷんぷん怒ってる感じで",solo:true,lv:0,
+  c:"頬を膨らませて両こぶしを顔の横に",
+  a:{i:[26,30],io:"fist",o:[26,30],oo:"fist"},aemo:"anger"},
+ {n:"びっくり",cat:"表情",say:"「えっ!?」の顔で、両手をほっぺに",solo:true,lv:0,
+  c:"目を見開いて口を開ける。手は頬に添える",
+  a:{i:T.cheek,io:"open",o:T.cheek,oo:"open"},aemo:"surprise"},
+ {n:"ぴえん",cat:"ネタ",say:"ぴえんの顔で",solo:true,lv:0,
+  c:"両人差し指を目の下に。困った泣き顔",
+  a:{i:[10,34],io:"point",o:[10,34],oo:"point"},eyes:"droop",mouth:"frown",tilt:-3},
+ {n:"ドヤ顔",cat:"表情",say:"腕を組んで「どうだ！」の顔で",solo:true,lv:0,
+  c:"腕組みして口角を上げる。目は半分閉じると偉そう",
+  a:{i:T.cross,io:"fist",o:T.cross,oo:"fist"},eyes:"half",mouth:"smile"},
+ {n:"無表情",cat:"ギャップ",say:"あえて完全な真顔で",solo:true,lv:0,
+  c:"手は下ろして、笑わない。普段とのギャップで映える",
+  a:{i:T.rest,io:"plain",o:T.rest,oo:"plain"},aemo:"cool",mouth:"flat"},
+ {n:"困り顔",cat:"表情",say:"困った顔してください",solo:true,lv:0,
+  c:"眉を下げて口をへの字に。片手を頬に",
+  a:{o:T.cheek,oo:"open",i:T.chest,io:"plain"},eyes:"droop",mouth:"frown",tilt:-4},
+ /* あざと */
+ {n:"お願い",cat:"あざと",say:"お願いのポーズで、上目遣いで",solo:true,lv:0,
+  c:"胸の前で両手を合わせて、目を大きく。少し見上げる",
+  a:{i:[6,60],io:"open",o:[6,62],oo:"open"},eyes:"big",mouth:"smile",aturn:"up"},
+ {n:"もじもじ",cat:"あざと",say:"もじもじしてる感じで",solo:true,lv:0,
+  c:"指先を胸の前で合わせて、照れた顔",
+  a:{i:[4,66],io:"point",o:[4,66],oo:"point"},aemo:"shy",tilt:-5},
+ {n:"投げキッス",cat:"王道",say:"投げキッスお願いします",solo:true,lv:0,
+  c:"手を口元に当てて、ウインク。カメラに飛ばす直前で止める",
+  a:{o:T.mouth,oo:"open",i:T.chest,io:"plain"},eyes:"wink",mouth:"pout"},
+ {n:"シャキーン",cat:"王道",say:"シャキーンで",solo:true,lv:0,
+  c:"ピースを目元に当ててウインク。アイドル定番",
+  a:{o:T.eye,oo:"peace",i:T.chest,io:"plain"},eyes:"wink",mouth:"smile"},
+ /* 動物 */
+ {n:"わんわん",cat:"動物",say:"犬のポーズで",solo:true,lv:0,
+  c:"両手を垂れ耳にして、舌を出す",
+  a:{i:[22,10],io:"open",o:[22,10],oo:"open"},mouth:"tongue",eyes:"happy"},
+ {n:"きつね",cat:"動物",say:"きつねの手で",solo:true,lv:0,
+  c:"両手をきつねの形にして顔の横。目は細めに",
+  a:{i:[24,30],io:"ok",o:[24,30],oo:"ok"},eyes:"half",mouth:"smile"},
+ {n:"リス",cat:"動物",say:"リスみたいに、ほっぺ膨らませて",solo:true,lv:0,
+  c:"頬を膨らませて両手を胸元に小さく",
+  a:{i:[10,60],io:"fist",o:[10,60],oo:"fist"},mouth:"pout",eyes:"dot"},
+ /* シチュエーション・演技 */
+ {n:"もぐもぐ",cat:"シチュ",say:"何か食べてる感じで",solo:true,lv:0,
+  c:"片手を口元に、頬を膨らませる",
+  a:{o:[8,38],oo:"fist",i:T.chest,io:"plain"},mouth:"pout",eyes:"dot"},
+ {n:"いただきます",cat:"シチュ",say:"いただきますのポーズで",solo:true,lv:0,
+  c:"目を閉じて両手を合わせる",
+  a:{i:[6,60],io:"open",o:[6,62],oo:"open"},eyes:"shut",mouth:"smile",aturn:"down"},
+ {n:"アイス",cat:"シチュ",say:"アイスを舐めてる感じで",solo:true,lv:0,
+  c:"架空のアイスを持って舌を出す",
+  a:{o:[8,40],oo:"fist",i:T.chest,io:"plain"},mouth:"tongue",eyes:"happy"},
+ {n:"乾杯",cat:"用途",say:"乾杯！の感じで、グラスをカメラに",solo:true,lv:0,
+  c:"見えないグラスをカメラに差し出す。「乾杯！」の素材に",
+  a:{o:[18,48],oo:"fist",i:T.chest,io:"plain"},aemo:"joy"},
+ {n:"電話中",cat:"シチュ",say:"電話してる感じで「もしもし」",solo:true,lv:0,
+  c:"小指と親指を立てて耳元へ。首を傾ける",
+  a:{o:[20,22],oo:"open",i:T.chest,io:"plain"},tilt:-8,aemo:"fun"},
+ {n:"自撮り中",cat:"シチュ",say:"自撮りしてる感じで",solo:true,lv:0,
+  c:"スマホを持つ体で手を高く上げて、少し上を見る",
+  a:{o:[40,-6],oo:"fist",i:T.chest,io:"plain"},aturn:"up",aemo:"joy",tilt:-5},
+ {n:"寝坊",cat:"シチュ",say:"「やばい遅刻！」の焦り顔で",solo:true,lv:0,
+  c:"両手をこめかみに、目を見開く",
+  a:{i:[20,12],io:"open",o:[20,12],oo:"open"},aemo:"surprise"},
+ {n:"寝落ち",cat:"演技",say:"寝落ちしてる感じで",solo:true,lv:0,
+  c:"頬を手に預けて目を閉じる。首を大きく傾ける",
+  a:{o:[16,40],oo:"open",i:T.chest,io:"plain"},eyes:"shut",mouth:"smile",tilt:-16},
+ {n:"酔っぱらい",cat:"演技",say:"ほろ酔いっぽくフラフラで",solo:true,lv:0,
+  c:"首を傾けて片手を頬に。目はとろんと、頬は赤く",
+  a:{o:T.cheek,oo:"open",i:T.chest,io:"plain"},eyes:"half",mouth:"smile",tilt:-14},
+ {n:"ごめんなさい",cat:"演技",say:"全力で謝る感じで",solo:true,lv:0,
+  c:"両手を合わせて頭を下げる。目は閉じる",
+  a:{i:[6,58],io:"open",o:[6,60],oo:"open"},eyes:"shut",mouth:"frown",aturn:"down"},
+ {n:"考える人",cat:"ネタ",say:"顎に手を当てて本気で悩んで",solo:true,lv:0,
+  c:"こぶしを顎に、視線を上に。真剣な顔",
+  a:{o:T.chin,oo:"fist",i:T.chest,io:"plain"},aturn:"up",eyes:"half",mouth:"flat"},
+ /* ネタ・アクション */
+ {n:"敬礼",cat:"ネタ",say:"真顔でビシッと敬礼",solo:true,lv:0,
+  c:"手をこめかみへ。口を結んでキメる",
+  a:{o:T.temple,oo:"open",i:T.chest,io:"plain"},aemo:"cool"},
+ {n:"バキューン",cat:"ネタ",say:"カメラに指鉄砲で、バキューン",solo:true,lv:0,
+  c:"指鉄砲をカメラへ。ウインクを添える",
+  a:{o:[14,44],oo:"point",i:T.chest,io:"plain"},eyes:"wink",mouth:"smile",tilt:-3},
+ {n:"被弾",cat:"ネタ",say:"「撃たれた！」の感じでのけぞって",solo:true,lv:0,rule:true,
+  c:"胸を押さえて上を見る。のけぞりは小さめに",
+  a:{i:[12,62],io:"open",o:[-6,66],oo:"open"},aturn:"up",eyes:"shut",mouth:"o",tilt:8},
+ {n:"ファイティングポーズ",cat:"ネタ",say:"ファイティングポーズで「かかってこい」",solo:true,lv:0,
+  c:"両こぶしを顔の前で構える。歯を見せて強気に",
+  a:{i:[14,40],io:"fist",o:[20,50],oo:"fist"},aemo:"anger",mouth:"teeth"},
+ {n:"必殺技",cat:"ネタ",say:"カメラに必殺技を撃って！",solo:true,lv:0,
+  c:"両手を揃えてカメラへ突き出す。気合いの顔",
+  a:{i:[-10,58],io:"open",o:[12,56],oo:"open"},aemo:"anger",mouth:"teeth"},
+ {n:"魔法少女",cat:"ネタ",say:"ステッキを持ってる体で魔法を撃って",solo:true,lv:0,fx:{k:"spark"},
+  c:"片手を高く上げてステッキのフリ。キラキラの効果つき",
+  a:{o:[30,0],oo:"fist",i:T.chest,io:"plain"},aemo:"joy"},
+ {n:"元気玉",cat:"ネタ",say:"頭の上に両手を掲げて",solo:true,lv:0,rule:true,
+  c:"両手を頭上に。見上げる。腕を伸ばすので周りに注意",
+  a:{i:[10,-12],io:"open",o:[10,-12],oo:"open"},aturn:"up",aemo:"fun"},
+ {n:"ジョジョ立ち風",cat:"ネタ",say:"大げさに体を曲げてキメて",solo:true,lv:0,rule:true,
+  c:"片手を頭に、片手を遠くへ。首を傾けてキメ顔",
+  a:{i:[-2,-4],io:"open",o:[44,60],oo:"open"},aemo:"cool",tilt:-10},
+ /* 用途（あとで別の写真や文と組み合わせる素材） */
+ {n:"今日の現場！",cat:"用途",say:"横を指さして、「今日の現場！」の感じで",solo:true,lv:0,
+  c:"横を指さして、視線もそっちへ。会場写真と並べる素材",
+  a:{o:[46,40],oo:"point",i:T.chest,io:"plain"},aturn:"out",aemo:"joy"},
+ {n:"今日のご飯！",cat:"用途",say:"下を指さして、「今日のご飯！」の感じで",solo:true,lv:0,
+  c:"下を指さして、視線も下へ。ご飯写真と並べる素材",
+  a:{o:[18,90,180],oo:"point",i:T.chest,io:"plain"},aturn:"down",aemo:"fun"},
+ {n:"こっち見て！",cat:"用途",say:"カメラを指さして「こっち見て！」",solo:true,lv:0,
+  c:"カメラに向けて指さし。目線はまっすぐ",
+  a:{o:[14,46],oo:"point",i:T.chest,io:"plain"},aemo:"joy"},
+ {n:"おめでとう！（拍手）",cat:"用途",say:"拍手で「おめでとう！」",solo:true,lv:0,
+  c:"胸の前で拍手。歯を見せて笑う。お祝い用の素材",
+  a:{i:[7,60],io:"open",o:[5,58],oo:"open"},aemo:"joy",mouth:"teeth"},
+ {n:"こっちおいで",cat:"用途",say:"手招きで「こっちおいで」",solo:true,lv:0,
+  c:"顔の横で手招き。笑顔で首を少し傾ける。「待ってるよ」にも",
+  a:{o:[22,42],oo:"open",i:T.chest,io:"plain"},aemo:"joy",tilt:-5},
+ {n:"頑張れ！",cat:"用途",say:"ガッツポーズで「頑張れ！」",solo:true,lv:0,
+  c:"片こぶしを顔の横に。応援メッセージの素材",
+  a:{o:[26,34],oo:"fist",i:T.chest,io:"plain"},aemo:"joy",mouth:"teeth"}
+];
+/* ---- ソロの変わり種：ポーズ × 表情 × シチュエーション を組み合わせて生成 ----
+   固定リストだけだとネタ切れするので、部品の掛け合わせから毎回違う候補を作る。 */
+var CP = [   /* 手の形（部品） */
+  {n:"指差し",      a:{o:[14,46],oo:"point",i:T.chest,io:"plain"}},
+  {n:"頬杖",        a:{o:T.chin,oo:"fist",i:T.chest,io:"plain"}, tilt:-6},
+  {n:"両手グー",    a:{i:[24,30],io:"fist",o:[24,30],oo:"fist"}},
+  {n:"手招き",      a:{o:[22,42],oo:"open",i:T.chest,io:"plain"}, tilt:-4},
+  {n:"敬礼",        a:{o:T.temple,oo:"open",i:T.chest,io:"plain"}},
+  {n:"指鉄砲",      a:{o:[14,44],oo:"point",i:T.chest,io:"plain"}, tilt:-3},
+  {n:"両手を合わせる", a:{i:[6,60],io:"open",o:[6,62],oo:"open"}},
+  {n:"腕組み",      a:{i:T.cross,io:"fist",o:T.cross,oo:"fist"}},
+  {n:"頭に手",      a:{o:[4,-4],oo:"open",i:T.chest,io:"plain"}, tilt:-5},
+  {n:"口元に手",    a:{o:T.mouth,oo:"open",i:T.chest,io:"plain"}}
+];
+var CE = [   /* 表情（部品）。emo か eyes/mouth の直指定 */
+  {n:"笑顔",   emo:"joy"},   {n:"ウインク", eyes:"wink", mouth:"smile"},
+  {n:"真顔",   emo:"cool"},  {n:"怒る",   emo:"anger"},
+  {n:"泣きまね", emo:"sad"}, {n:"驚く",   emo:"surprise"},
+  {n:"照れる", emo:"shy"},   {n:"ドヤ顔", eyes:"half", mouth:"smile"},
+  {n:"困り顔", eyes:"droop", mouth:"frown"}
+];
+var CS = [   /* シチュエーション（部品）。頼み方に添える一言 */
+  ["食べる","何か食べながら"], ["寝る","眠そうに"], ["電話する","電話しながら"],
+  ["遅刻する","「やばい遅刻！」の勢いで"], ["魔法を撃つ","魔法を撃つつもりで"],
+  ["酔っぱらう","ほろ酔いで"], ["応援する","応援する気持ちで"], ["謝る","全力で謝りながら"]
+];
+/* 名前が付く有名な組み合わせ */
+var COMBO_NAME = {
+  "腕組み|ドヤ顔":"社長ポーズ", "指鉄砲|ウインク":"バキューン", "両手を合わせる|困り顔":"お願い",
+  "頬杖|真顔":"退屈して待ってる風", "手招き|笑顔":"こっちおいで", "両手グー|怒る":"ぷんぷん",
+  "敬礼|真顔":"ビシッと敬礼", "両手を合わせる|泣きまね":"ごめんなさい", "指差し|驚く":"え、あれ何!?",
+  "両手グー|泣きまね":"しくしく", "口元に手|驚く":"まさか…！", "頭に手|困り顔":"やっちゃった",
+  "指差し|ドヤ顔":"「お前だ！」", "敬礼|笑顔":"いってきます！", "口元に手|ウインク":"投げキッス"
+};
+function genCombo(){
+  var cp = pick(CP), ce = pick(CE), cs = Math.random() < .5 ? pick(CS) : null;
+  var key = cp.n + "|" + ce.n, nm = COMBO_NAME[key] || (cp.n + " × " + ce.n);
+  var say = "「" + cp.n + "」で、" + ce.n + "の顔" + (cs ? "。" + cs[1] : "");
+  var p = { n:nm, cat:"組合せ", solo:true, lv:0, gen:true,
+    say: say,
+    c: "ポーズ「" + cp.n + "」× 表情「" + ce.n + "」" + (cs ? " × シチュ「" + cs[0] + "」" : "") + "。組み合わせから作った変わり種",
+    a: cp.a, tilt: cp.tilt || 0 };
+  if(ce.emo) p.aemo = ce.emo; else { p.eyes = ce.eyes; p.mouth = ce.mouth; }
+  return p;
+}
+var SOLO_GOODS = ["うちわを持つ","アクスタを持つ","ペンライトを持つ","前に撮ったチェキを持つ","タオルを肩にかける"];
+
+/* ===========================================================
+   2. 追加お題
+   =========================================================== */
+var EYE = [
+  ["カメラ目線でまっすぐ","dot"],["少し上を見上げる","dot"],["二人とも目をつぶる","shut"],
+  ["片目だけウインク","wink"]
+];
+var MOUTH = [
+  ["歯を見せて笑う","teeth"],["口角だけ上げる","smile"],["「い」の口","teeth"],
+  ["真顔でキメる","flat"],["口をとがらせる","pout"]
+];
+var GOODS = ["タオルを二人で持つ","うちわを持つ","アクスタを二人ではさむ","前に撮ったチェキを持つ",
+             "ペンライトを1本ずつ"];
+/* 相手のメンバー（身長は頂いた一覧どおり） */
+/* hair: len long/mid/bob, bangs straight/see, style twinHigh/twinLow/sideLow/halfTwin/pony/none,
+   acc hat/beret/flower, col 髪色, wave ゆるウェーブ
+   face: face round/oval/slim, ex 目の間隔, er 目の大きさ, shape round/almond/cat, blush 赤み, mw 口の幅
+   color: メンバーカラー（衣装から推定） */
+var BLK = "#1b1416", DBR = "#3b2622", LBR = "#5a3b2a";
+var MEMBERS = [
+  {n:"新居歩美", r:"にい あゆみ", h:148, c:"小柄で愛らしいビジュアル", color:"#e0304f", lab:"#ff6b86",
+   hair:{len:"long", col:BLK, bangs:"straight", style:"sideLow", acc:"hat"},
+   face:{face:"round", ex:7.2, er:1.15, shape:"round", blush:.55, mw:.85}},
+  {n:"小栗美結", r:"おぐり みゆう", h:152, c:"小柄ながらダンスのキレが魅力", color:"#8a5bd6", lab:"#b48cff",
+   hair:{len:"mid", col:BLK, bangs:"straight", style:"twinHigh"},
+   face:{face:"round", ex:7.4, er:1.18, shape:"round", blush:.8, mw:.8, lash:true}},
+  {n:"小野莉々", r:"おの りり", h:155, c:"透明感のあるビジュアルと安定したパフォーマンス", color:"#3d8de0", lab:"#7ab8ff",
+   hair:{len:"mid", col:BLK, bangs:"see", style:"twinLow", acc:"beret", wave:true},
+   face:{face:"oval", ex:7, er:1.0, shape:"almond", blush:.5, mw:1}},
+  {n:"高梨有咲", r:"たかなし ありさ", h:158, c:"最年少ながら大人っぽさもある存在感", color:"#f2c23a", lab:"#ffd966",
+   hair:{len:"long", col:LBR, hi:"#8a6448", bangs:"see", style:"pony"},
+   face:{face:"round", ex:7, er:1.05, shape:"almond", blush:.5, mw:.95}},
+  {n:"松本芽留", r:"まつもと める", h:158, c:"清楚系ビジュアル、2025年加入", color:"#e9e6f2", lab:"#dcdcf0",
+   hair:{len:"bob", col:BLK, bangs:"straight", style:"none", acc:"flower"},
+   face:{face:"slim", ex:7, er:1.0, shape:"cat", blush:.45, mw:.85}},
+  {n:"河西栞",   r:"かさい しおり", h:160, c:"現メンバーで最も高身長、歌唱力も高い", color:"#f05fa0", lab:"#ff8cc6",
+   hair:{len:"long", col:DBR, hi:"#6a4a3e", bangs:"see", style:"halfTwin", wave:true},
+   face:{face:"oval", ex:7, er:1.05, shape:"almond", blush:.5, mw:1}}
+];
+function member(){ return MEMBERS[S.m] || MEMBERS[0]; }
+function hdiff(){ return (S.me || 170) - member().h; }   /* cm。正＝あなたが高い */
+var HEIGHT = [
+  ["身長差はそのまま。顔だけ内側に寄せる",0],
+  ["あなたが少し腰を落として、顔の高さを合わせる",2],
+  ["アイドルさんが半歩前、あなたが半歩後ろ",1],
+  ["顔を近づけて中央に集める",3]
+];
+var CALL = ["「せーの」で合わせる","「はい、チーズ」","「おつかれー！」","「いっせーの、ピース」","指で3･2･1"];
+var SEASON = {
+  1:"年始：「あけおめ」の手振り（手のひらを見せてバイバイ風）",
+  2:"2月：にゃんにゃんポーズ、チョコを持つフリ",
+  3:"3月：卒業・桜。両手で花びらを散らす仕草",
+  4:"4月：新生活。敬礼や「よろしくね」の手振り",
+  5:"5月：こいのぼり風に片手を泳がせる",
+  6:"6月：雨・あじさい。指先で雨粒をつまむ仕草",
+  7:"7月：夏。うちわ・扇子のフリで顔をあおぐ",
+  8:"8月：ひまわり。顔の横で両手を開いて花に",
+  9:"9月：お月見。両手で丸を作って月に",
+  10:"10月：ハロウィン。ガオー、おばけの手",
+  11:"11月：紅葉。手のひらをもみじにして顔の横へ",
+  12:"年末：「今年もありがとう」の手振り、サンタ帽のフリ"
+};
+
+/* ===========================================================
+   3. 状態
+   =========================================================== */
+var KEY = "cheki-pose-v2";
+/* lv は常に 2（全ポーズ対象）。h/s/g のお題表示は廃止（UIから外した）。f は常に true */
+var S = { lv:2, left:true, h:false, s:false, e:true, f:true, g:false, r:true, x:true, m:0, me:170, sx:"m", mode:"duo", z:"wide", fav:[], his:[] };
+function solo(){ return S.mode === "solo"; }
+var cur = null;
+
+function loadS(){
+  try{
+    var raw = localStorage.getItem(KEY);
+    if(raw){ var o = JSON.parse(raw); for(var k in o) if(k in S) S[k] = o[k]; }
+  }catch(e){}
+  /* 旧バージョンの保存値を上書き：接触レベル選択・お題トグルは廃止 */
+  S.lv = 2; S.h = false; S.s = false; S.g = false; S.f = true;
+}
+function saveS(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+
+/* ===========================================================
+   4. 図を描く
+   =========================================================== */
+var L1 = 27, L2 = 26, SHX = 24, SHY = 52, HR = 19, HY = 22;
+
+function ik(sx,sy,tx,ty,bend){
+  var dx = tx-sx, dy = ty-sy, d = Math.hypot(dx,dy);
+  var mx = L1+L2-1.5, mn = 8;
+  if(d > mx){ dx *= mx/d; dy *= mx/d; d = mx; }
+  if(d < mn){ if(d < .01){ dx = 0; dy = mn; d = mn; } else { dx *= mn/d; dy *= mn/d; d = mn; } }
+  /* 手が近いときは腕が奥に逃げる（遠近で短く見える）ので、ひじの張り出しを小さくする */
+  var l1 = Math.max(L1 * d / mx, d/2 * 1.09), l2 = l1;
+  var a = (d*d + l1*l1 - l2*l2) / (2*d);
+  var h = Math.sqrt(Math.max(0, l1*l1 - a*a));
+  var ux = dx/d, uy = dy/d;
+  return { ex:sx + ux*a - uy*h*bend, ey:sy + uy*a + ux*h*bend, hx:sx+dx, hy:sy+dy };
+}
+function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+function lp(col,w){
+  return 'stroke="'+col+'" stroke-width="'+(w||3.6)+'" stroke-linecap="round" stroke-linejoin="round" fill="none"';
+}
+/* ---- 肉付きのある簡易人体（肌＋服＋髪） ---- */
+var SKIN = "#f3d6c0", SKIN_L = "#d9ae92", INK2 = "#2b2233";
+/* ---- やわらかい手（輪郭線なし・肌のグラデーション・指は先細り） ----
+   手のローカル座標：手のひら中心 (0,0)、指は上向き（-y）。
+   tx = 親指を出す側（-1 左 / +1 右）。描画時に scale(tx,1) で左右反転する。 */
+var SKIN_FILL = "url(#skinG)", SKIN_SHADE = "#d9ae92", NAIL = "#f8e3d6";
+function fingerPath(bx, by, len, ang, wb, wt){
+  var a = ang * Math.PI / 180, px = Math.cos(a), py = Math.sin(a);
+  var tx = bx + Math.sin(a) * len, ty = by - Math.cos(a) * len;
+  var f = function(v){ return (+v).toFixed(1); };
+  return '<path d="M'+f(bx-px*wb/2)+' '+f(by-py*wb/2)+' L'+f(tx-px*wt/2)+' '+f(ty-py*wt/2)
+    + ' A'+f(wt/2)+' '+f(wt/2)+' 0 0 1 '+f(tx+px*wt/2)+' '+f(ty+py*wt/2)
+    + ' L'+f(bx+px*wb/2)+' '+f(by+py*wb/2)+' Z" fill="'+SKIN_FILL+'"/>'
+    + '<ellipse cx="'+f(tx)+'" cy="'+f(ty+1.2)+'" rx="'+f(wt*.28)+'" ry="'+f(wt*.4)+'" fill="'+NAIL+'" opacity=".8"/>';
+}
+function knuckle(x, y, r){
+  return '<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+SKIN_FILL+'"/>';
+}
+function palmPath(){
+  return '<path d="M-6.2 -7 Q-7.4 2 -4.6 7.4 Q0 10.2 4.6 7.4 Q7.4 2 6.2 -7 Q0 -9.2 -6.2 -7 Z" fill="'+SKIN_FILL+'"/>'
+    + '<path d="M-4 -1 Q-1 4 -3.5 6.5" stroke="'+SKIN_SHADE+'" stroke-width=".7" fill="none" opacity=".45"/>';
+}
+function thumb(ang, len){
+  return fingerPath(-5.6, -2.5, len, ang, 3.9, 3.2);
+}
+function hand(x, y, kind, tx, rot){   /* rot: 手全体の回転（度）。指差しを下向きにするときなどに使う */
+  tx = tx || -1;
+  var g = "";
+  var B = [-4.8, -1.6, 1.6, 4.8], BY = -7.6;          /* 指の根元 */
+  if(kind === "fist"){
+    g = '<path d="M-6.6 -5 Q-7.6 3 -4.6 7.6 Q0 10 4.6 7.6 Q7.6 3 6.6 -5 Q0 -8.4 -6.6 -5 Z" fill="'+SKIN_FILL+'"/>'
+      + knuckle(-5, -5.6, 2.5) + knuckle(-1.7, -6.4, 2.5) + knuckle(1.7, -6.4, 2.5) + knuckle(5, -5.6, 2.5)
+      + '<path d="M-7 -1 Q-2 1.5 3 -0.5" stroke="'+SKIN_FILL+'" stroke-width="3.6" stroke-linecap="round" fill="none"/>'
+      + '<path d="M-7 -1 Q-2 1.5 3 -0.5" stroke="'+SKIN_SHADE+'" stroke-width=".6" fill="none" opacity=".4"/>';
+  }else if(kind === "ok"){
+    g = palmPath()
+      + fingerPath(B[2], BY, 12, 4, 3.5, 2.9) + fingerPath(B[3], BY, 10.5, 13, 3.3, 2.8)
+      + fingerPath(6.8, BY+1.5, 8.5, 24, 3.0, 2.6)
+      + '<circle cx="-3.4" cy="-9.5" r="4.2" fill="none" stroke="'+SKIN_SHADE+'" stroke-width="3.6" opacity=".55"/>'
+      + '<circle cx="-3.4" cy="-9.5" r="4.2" fill="none" stroke="'+SKIN_FILL+'" stroke-width="3"/>';
+  }else if(kind === "peace"){
+    g = palmPath()
+      + knuckle(4.8, BY+.6, 2.4) + knuckle(7.2, BY+2.6, 2.1)
+      + fingerPath(B[0]+.6, BY, 13, -11, 3.5, 2.9) + fingerPath(B[1]+.8, BY, 13.6, 7, 3.5, 2.9)
+      + '<path d="M-5.8 -3 Q-1 -4.5 2.5 -2" stroke="'+SKIN_FILL+'" stroke-width="3.6" stroke-linecap="round" fill="none"/>';
+  }else if(kind === "point"){
+    g = palmPath()
+      + knuckle(1.6, BY+.6, 2.4) + knuckle(4.8, BY+.8, 2.4) + knuckle(7.2, BY+2.6, 2.1)
+      + fingerPath(B[1], BY, 13.5, -2, 3.5, 2.9)
+      + '<path d="M-5.8 -3 Q-1 -4.5 2.5 -2" stroke="'+SKIN_FILL+'" stroke-width="3.6" stroke-linecap="round" fill="none"/>';
+  }else if(kind === "heart"){
+    /* 指ハート：親指を立てて、人差し指を上から重ねる */
+    g = palmPath()
+      + knuckle(1.6, BY+.6, 2.4) + knuckle(4.8, BY+.8, 2.4) + knuckle(7.2, BY+2.6, 2.1)
+      + fingerPath(-4.2, BY+1.5, 8.5, -8, 3.8, 3.1)
+      + fingerPath(-1.4, BY, 7, 2, 3.4, 2.9)
+      + fingerPath(-1.1, BY-7, 4.5, -70, 2.9, 2.6)
+      + '<path d="M-2 '+(BY-13)+' c-4.2,-5 -8.5,-1 -4.2,3.3 l4.2,3.8 4.2,-3.8 c4.3,-4.3 0,-8.3 -4.2,-3.3z" fill="#ff6ea4" opacity=".95"/>';
+  }else if(kind === "open"){
+    g = palmPath()
+      + fingerPath(B[0], BY, 11, -14, 3.5, 2.9) + fingerPath(B[1], BY, 13.2, -5, 3.5, 2.9)
+      + fingerPath(B[2], BY, 12.6, 5, 3.5, 2.9) + fingerPath(B[3], BY, 10, 15, 3.3, 2.8)
+      + thumb(-62, 8.5);
+  }else{ /* plain：力を抜いた手。指は下向きにそろえて、少しだけ開く */
+    var BD = 6.8;
+    g = palmPath()
+      + fingerPath(B[0], BD, 9.5, 186, 3.5, 2.9) + fingerPath(B[1], BD, 11, 182, 3.5, 2.9)
+      + fingerPath(B[2], BD, 10.5, 178, 3.5, 2.9) + fingerPath(B[3], BD, 8.6, 173, 3.3, 2.8)
+      + fingerPath(-5.6, 2.5, 6.5, 222, 3.9, 3.2);
+  }
+  return '<g transform="translate('+x+' '+y+')'+(rot ? ' rotate('+rot+')' : '')+' scale('+tx+' 1)" filter="url(#sh)">' + g + '</g>';
+}
+
+/* ---- 表情（喜怒哀楽）と顔の向き ----
+   emo: joy 喜 / anger 怒 / sad 哀 / fun 楽 / surprise 驚 / shy 照 / cool キメ / null（eyes・mouth 指定）
+   look: cam カメラ / partner 相手 / away 外 / up 上 / down 下 */
+var EMO = {
+  joy:      {brow:"up",    eyes:"happy", mouth:"teeth"},
+  anger:    {brow:"angry", eyes:"half",  mouth:"frown", extra:"anger"},
+  sad:      {brow:"sad",   eyes:"droop", mouth:"frown", extra:"tear"},
+  fun:      {brow:"up",    eyes:"shut",  mouth:"wide"},
+  surprise: {brow:"high",  eyes:"big",   mouth:"o"},
+  shy:      {brow:"sad",   eyes:"side",  mouth:"smile", extra:"blush"},
+  cool:     {brow:"flat",  eyes:"half",  mouth:"flat"}
+};
+var EMO_JA = {joy:"喜（にっこり）",anger:"怒（ぷんすか）",sad:"哀（しょんぼり）",fun:"楽（大笑い）",
+              surprise:"驚（びっくり）",shy:"照（てれてれ）",cool:"キメ顔"};
+var LOOK_JA = {cam:"カメラ",partner:"相手",away:"外",up:"上",down:"下"};
+
+function face(emo, eyes, mouth, dir, look, fp){
+  fp = fp || FP_DEF;
+  var E = emo && EMO[emo] ? EMO[emo] : {brow:"normal", eyes:eyes||"dot", mouth:mouth||"smile"};
+  var brow = E.brow, ey0 = E.eyes, mo = E.mouth, extra = E.extra;
+  /* 向き：特徴を横にずらして少し細くする＝顔を振ったように見せる */
+  var ox = 0, oy = 0, px = 0, py = 0, sx = 1;
+  if(look === "partner"){ ox = dir*6; sx = .86; }
+  else if(look === "away"){ ox = -dir*6; sx = .86; }
+  else if(look === "up"){ oy = -3; py = -1.4; }
+  else if(look === "down"){ oy = 3; py = 1.2; if(ey0 === "dot") ey0 = "half"; }
+  if(ey0 === "side"){ px = dir*1.6; ey0 = "dot"; }
+  if(look === "partner" || look === "away") px += (ox > 0 ? 1 : -1) * .9;
+
+  var g = "", ey = HY+1, ex = fp.ex, bl = 'stroke="#4a3a3a" stroke-width="1.3" stroke-linecap="round" fill="none"';
+  var ln = 'stroke="'+INK2+'" stroke-width="1.8" stroke-linecap="round" fill="none"';
+
+  /* 眉 */
+  function browPath(cx, side){ /* side: -1 左 / +1 右 */
+    var y = ey-7.5, a = cx-3.5, b = cx+3.5;
+    if(brow === "up")    return '<path d="M'+a+' '+(y-.5)+' Q'+cx+' '+(y-3)+' '+b+' '+(y-.5)+'" '+bl+'/>';
+    if(brow === "high")  return '<path d="M'+a+' '+(y-2)+' Q'+cx+' '+(y-4.5)+' '+b+' '+(y-2)+'" '+bl+'/>';
+    if(brow === "flat")  return '<path d="M'+a+' '+(y-1)+' L'+b+' '+(y-1)+'" '+bl+'/>';
+    if(brow === "angry") return '<path d="M'+(side<0?a:b)+' '+(y-2.5)+' L'+(side<0?b:a)+' '+(y+1)+'" '+bl+'/>';
+    if(brow === "sad")   return '<path d="M'+(side<0?a:b)+' '+(y+1)+' L'+(side<0?b:a)+' '+(y-2.5)+'" '+bl+'/>';
+    return '<path d="M'+a+' '+(y+.5)+' Q'+cx+' '+(y-1.5)+' '+b+' '+y+'" '+bl+'/>';
+  }
+  g += browPath(-ex, -1) + browPath(ex, 1);
+
+  /* 目 */
+  function eyeOpen(cx, r){
+    r = (r || 1) * fp.er;
+    var kx = fp.shape === "almond" ? 1.15 : 1, ky = fp.shape === "almond" ? .82 : 1;
+    var sg = cx < 0 ? -1 : 1, rx = 3.4*r*kx, ry = 3.9*r*ky;
+    var s = '<ellipse cx="'+cx+'" cy="'+ey+'" rx="'+rx+'" ry="'+ry+'" fill="#fff" stroke="'+INK2+'" stroke-width=".9"/>'
+      + '<circle cx="'+(cx+px)+'" cy="'+(ey+.4+py)+'" r="'+(2.3*r*ky)+'" fill="'+INK2+'"/>'
+      + '<circle cx="'+(cx+px-.8)+'" cy="'+(ey-.8+py)+'" r=".8" fill="#fff"/>';
+    if(fp.shape === "cat")   /* 目尻を上げる */
+      s += '<path d="M'+(cx+sg*(rx-.6))+' '+(ey-1)+' L'+(cx+sg*(rx+2.4))+' '+(ey-3.2)+'" stroke="'+INK2+'" stroke-width="1.4" stroke-linecap="round"/>';
+    if(fp.lash)              /* 上まつげの線 */
+      s += '<path d="M'+(cx-rx)+' '+(ey-ry*.4)+' Q'+cx+' '+(ey-ry-1.2)+' '+(cx+rx)+' '+(ey-ry*.4)+'" stroke="'+INK2+'" stroke-width="1.1" fill="none"/>';
+    return s;
+  }
+  function eyeShut(cx){ return '<path d="M'+(cx-3.4)+' '+ey+' Q'+cx+' '+(ey+3.2)+' '+(cx+3.4)+' '+ey+'" '+ln+'/>'; }
+  function eyeHappy(cx){ return '<path d="M'+(cx-3.4)+' '+(ey+1)+' Q'+cx+' '+(ey-3.4)+' '+(cx+3.4)+' '+(ey+1)+'" '+ln+'/>'; }
+  function eyeHalf(cx){
+    return eyeOpen(cx) + '<path d="M'+(cx-3.8)+' '+(ey-1.6)+' L'+(cx+3.8)+' '+(ey-1.6)+'" '+ln+'/>'
+      + '<rect x="'+(cx-4)+'" y="'+(ey-5)+'" width="8" height="3.4" fill="'+SKIN+'"/>';
+  }
+  function eyeDroop(cx){
+    return '<ellipse cx="'+cx+'" cy="'+ey+'" rx="3.4" ry="3.9" fill="#fff" stroke="'+INK2+'" stroke-width=".9"/>'
+      + '<circle cx="'+(cx+px)+'" cy="'+(ey+1.4)+'" r="2.3" fill="'+INK2+'"/>'
+      + '<circle cx="'+(cx+px-.8)+'" cy="'+(ey+.2)+'" r=".8" fill="#fff"/>';
+  }
+  var L = -ex, R = ex;
+  if(ey0 === "shut")        g += eyeShut(L) + eyeShut(R);
+  else if(ey0 === "wink")   g += eyeShut(L) + eyeOpen(R);
+  else if(ey0 === "happy")  g += eyeHappy(L) + eyeHappy(R);
+  else if(ey0 === "half")   g += eyeHalf(L) + eyeHalf(R);
+  else if(ey0 === "droop")  g += eyeDroop(L) + eyeDroop(R);
+  else if(ey0 === "big")    g += eyeOpen(L, 1.25) + eyeOpen(R, 1.25);
+  else                      g += eyeOpen(L) + eyeOpen(R);
+
+  /* 鼻 */
+  g += '<path d="M0 '+(ey+4)+' L-1.2 '+(ey+7)+'" stroke="'+SKIN_L+'" stroke-width="1.2" stroke-linecap="round" fill="none"/>';
+
+  /* 口（fp.mw で横幅を変える） */
+  var my = HY+12, ml = 'stroke="#9a4b4b" stroke-width="1.7" stroke-linecap="round" fill="none"';
+  g += '<g transform="translate(0 '+my+') scale('+(fp.mw||1)+' 1) translate(0 '+(-my)+')">';
+  if(mo === "teeth")
+    g += '<path d="M-5.5 '+my+' Q0 '+(my+7.5)+' 5.5 '+my+' Z" fill="#fff" stroke="#9a4b4b" stroke-width="1.3"/>';
+  else if(mo === "wide")
+    g += '<path d="M-6 '+(my-.5)+' Q0 '+(my+10)+' 6 '+(my-.5)+' Z" fill="#7a2a3a" stroke="#9a4b4b" stroke-width="1.2"/>'
+      + '<path d="M-4.5 '+(my+.3)+' Q0 '+(my+2.6)+' 4.5 '+(my+.3)+' Z" fill="#fff"/>';
+  else if(mo === "o")
+    g += '<ellipse cx="0" cy="'+(my+2)+'" rx="2.8" ry="3.6" fill="#7a2a3a" stroke="#9a4b4b" stroke-width="1.1"/>';
+  else if(mo === "pout")
+    g += '<circle cx="0" cy="'+(my+1.5)+'" r="2.4" fill="#c86a7a"/>';
+  else if(mo === "tongue") /* あっかんべー：笑った口から舌を出す */
+    g += '<path d="M-5 '+my+' Q0 '+(my+6)+' 5 '+my+' Z" fill="#7a2a3a" stroke="#9a4b4b" stroke-width="1.2"/>'
+      + '<path d="M-2.6 '+(my+2.5)+' Q0 '+(my+8.5)+' 2.6 '+(my+2.5)+' Z" fill="#ff8aa6" stroke="#d4607e" stroke-width=".8"/>';
+  else if(mo === "flat")
+    g += '<path d="M-4 '+(my+1.5)+' L4 '+(my+1.5)+'" '+ml+'/>';
+  else if(mo === "frown")
+    g += '<path d="M-4.5 '+(my+3)+' Q0 '+(my-1.5)+' 4.5 '+(my+3)+'" '+ml+'/>';
+  else
+    g += '<path d="M-4.5 '+my+' Q0 '+(my+4.5)+' 4.5 '+my+'" '+ml+'/>';
+  g += '</g>';
+
+  /* ほっぺ・小物 */
+  var bo = extra === "blush" ? .8 : fp.blush, br = extra === "blush" ? 4 : 3 + (fp.blush > .5 ? .6 : 0);
+  g += '<circle cx="-11" cy="'+(HY+9)+'" r="'+br+'" fill="#ff8fae" opacity="'+bo+'"/>'
+    +  '<circle cx="11" cy="'+(HY+9)+'" r="'+br+'" fill="#ff8fae" opacity="'+bo+'"/>';
+  if(extra === "blush")
+    g += '<path d="M-13 '+(HY+8)+' L-9 '+(HY+8)+' M-13 '+(HY+10.5)+' L-9 '+(HY+10.5)+' M9 '+(HY+8)+' L13 '+(HY+8)+' M9 '+(HY+10.5)+' L13 '+(HY+10.5)+'" stroke="#e0607f" stroke-width=".9" opacity=".7"/>';
+  if(extra === "tear")
+    g += '<path d="M'+(R+2)+' '+(ey+5)+' q-2.4 4 0 6 q2.4 -2 0 -6z" fill="#8fc7ff" stroke="#5aa0e6" stroke-width=".6"/>';
+
+  var out = '<g transform="translate('+ox+' '+oy+') scale('+sx+' 1)">' + g + '</g>';
+  if(extra === "anger")
+    out += '<path d="M12 '+(HY-14)+' l3 -3 m-3 0 l3 3 m1 -5 l3 -3 m-3 0 l3 3" stroke="#e23b3b" stroke-width="1.4" stroke-linecap="round" fill="none"/>';
+  return out;
+}
+
+/* ---- 髪・服・体（メンバーごとの描き分け対応） ----
+   m = メンバー定義（アイドル側のみ）。無ければ「あなた」用の既定。 */
+var FP_DEF = {ex:7, er:1, shape:"round", blush:.4, mw:1, face:"round"};
+/* あなた（女性）の見た目：肩までのミディアム・横に流した前髪・飾りなし */
+var FAN_F = { color:"#7fb0ff",
+  hair:{len:"mid", col:"#3a2a24", hi:"#5a4038", bangs:"side", style:"none"},
+  face:{ex:7, er:1.05, shape:"round", blush:.45, mw:.95, face:"round", lash:true} };
+
+function hairBack(m, hcol){
+  if(!m) return "";
+  var h = m.hair, g = "";
+  var hi = h.hi || "#4a3a40";   /* 髪の艶（少し明るい色） */
+  /* 後ろ髪 */
+  if(h.len === "long")
+    g += '<path d="M-21 20 Q-23 -3 0 -1 Q23 -3 21 20 L24 66 Q0 72 -24 66 Z" fill="'+hcol+'"/>';
+  else if(h.len === "mid")
+    g += '<path d="M-21 20 Q-23 -3 0 -1 Q23 -3 21 20 L23 52 Q0 58 -23 52 Z" fill="'+hcol+'"/>';
+  else /* bob */
+    g += '<path d="M-21 18 Q-23 -3 0 -1 Q23 -3 21 18 L22 42 Q14 50 0 49 Q-14 50 -22 42 Z" fill="'+hcol+'"/>';
+  if(h.wave && h.len !== "bob")
+    g += '<path d="M-22 40 q3 5 0 10 q-3 5 0 10 M22 40 q-3 5 0 10 q3 5 0 10" fill="none" stroke="'+hi+'" stroke-width="1.4" opacity=".55"/>';
+  /* 結び方 */
+  if(h.style === "twinHigh"){
+    g += '<path d="M-15 8 Q-32 12 -28 60 Q-22 66 -17 58 Q-23 36 -15 14 Z" fill="'+hcol+'"/>'
+      +  '<path d="M15 8 Q32 12 28 60 Q22 66 17 58 Q23 36 15 14 Z" fill="'+hcol+'"/>';
+  }else if(h.style === "twinLow"){
+    g += '<path d="M-20 30 Q-30 38 -27 64 Q-21 70 -17 62 Q-20 46 -18 34 Z" fill="'+hcol+'"/>'
+      +  '<path d="M20 30 Q30 38 27 64 Q21 70 17 62 Q20 46 18 34 Z" fill="'+hcol+'"/>';
+  }else if(h.style === "sideLow"){
+    g += '<path d="M18 26 Q30 34 27 66 Q21 72 17 64 Q20 48 16 32 Z" fill="'+hcol+'"/>';
+  }else if(h.style === "pony"){
+    g += '<path d="M4 4 Q22 0 26 20 Q30 44 22 58 Q16 60 14 52 Q20 36 14 14 Q10 8 4 8 Z" fill="'+hcol+'"/>'
+      +  '<ellipse cx="9" cy="2" rx="7" ry="5.5" fill="'+hcol+'"/>';
+  }
+  return g;
+}
+function ribbon(x, y, col, s){
+  s = s || 1;
+  return '<g transform="translate('+x+' '+y+') scale('+s+')">'
+    + '<path d="M0 0 L-7 -4 L-7 4 Z M0 0 L7 -4 L7 4 Z" fill="'+col+'"/>'
+    + '<circle cx="0" cy="0" r="1.8" fill="'+col+'" stroke="#fff" stroke-width=".6"/>'
+    + '<path d="M-1 1.5 L-3 7 M1 1.5 L3 7" stroke="'+col+'" stroke-width="1.6" stroke-linecap="round"/></g>';
+}
+function hairFront(m, hcol, turn){
+  var ox = turn ? turn*1.5 : 0;
+  if(!m) /* あなた：短髪 */
+    return '<path d="M-19 18 Q-19 -1 0 0 Q19 -1 19 18 Q12 9 '+(2+ox)+' 11 Q-8 7 -19 18 Z" fill="'+hcol+'"/>';
+  var h = m.hair, c = m.color, g = "";
+  /* 頭頂 */
+  g += '<path d="M-19 14 Q-17 -1 0 -1 Q17 -1 19 14 Q14 4 '+(0+ox)+' 3 Q-14 4 -19 14 Z" fill="'+hcol+'"/>';
+  /* 前髪 */
+  if(h.bangs === "see"){
+    for(var i=-2;i<=2;i++){
+      var x = i*6.2 + ox*.6;
+      g += '<path d="M'+(x-2.4)+' 3 Q'+(x-2.8)+' 10 '+(x-1)+' 15 L'+(x+1.4)+' 15 Q'+(x+2.6)+' 9 '+(x+2.4)+' 3 Z" fill="'+hcol+'"/>';
+    }
+    g += '<path d="M-19 14 Q-17 2 -8 1 L-8 16 Q-14 14 -19 14 Z M19 14 Q17 2 8 1 L8 16 Q14 14 19 14 Z" fill="'+hcol+'"/>';
+  }else if(h.bangs === "side"){ /* 横に流す（左から右へ、右側が長い） */
+    g += '<path d="M-19 14 Q-16 0 0 0 Q16 0 19 14 Q17 20 14 22 Q10 12 '+(2+ox)+' 10 Q-8 10 -14 17 Q-17 14 -19 14 Z" fill="'+hcol+'"/>'
+      +  '<path d="M-6 9 Q2 7 9 12" fill="none" stroke="'+(h.hi||"#5a4038")+'" stroke-width="1" opacity=".5"/>';
+  }else{ /* ぱっつん */
+    g += '<path d="M-19 14 Q-16 0 0 0 Q16 0 19 14 Q13 7 8 14 Q3 6 '+(-2+ox)+' 13 Q-6 6 -11 13 Q-14 8 -19 14 Z" fill="'+hcol+'"/>'
+      +  '<path d="M-19 14 L-19 16 M19 14 L19 16" stroke="'+hcol+'" stroke-width="2"/>';
+  }
+  /* 顔まわり（ボブは頰に沿う房、ロングは耳前の房） */
+  if(h.len === "bob")
+    g += '<path d="M-19 12 Q-23 26 -20 44 Q-16 46 -14 42 Q-16 28 -15 16 Z" fill="'+hcol+'"/>'
+      +  '<path d="M19 12 Q23 26 20 44 Q16 46 14 42 Q16 28 15 16 Z" fill="'+hcol+'"/>';
+  else
+    g += '<path d="M-19 12 Q-22 24 -20 34 Q-17 34 -16 30 Q-17 20 -16 15 Z" fill="'+hcol+'"/>'
+      +  '<path d="M19 12 Q22 24 20 34 Q17 34 16 30 Q17 20 16 15 Z" fill="'+hcol+'"/>';
+  /* 髪飾り */
+  if(h.style === "twinHigh") g += ribbon(-16, 6, c, .9) + ribbon(16, 6, c, .9);
+  else if(h.style === "twinLow") g += ribbon(-19, 30, c, .8) + ribbon(19, 30, c, .8);
+  else if(h.style === "halfTwin") g += ribbon(-14, 5, c, .8) + ribbon(14, 5, c, .8);
+  else if(h.style === "pony") g += ribbon(10, 1, c, .9);
+  var ACC = "#3a3d7a"; /* 帽子類：黒髪に埋もれないよう少し明るいネイビー */
+  if(h.acc === "hat") /* 頭の丸みに乗せる（x=11 の頭頂は y≈7） */
+    g += '<g transform="translate(11 4) rotate(14)"><ellipse cx="0" cy="2.5" rx="10" ry="2.8" fill="'+ACC+'"/>'
+      +  '<path d="M-6.5 2.5 L-5.5 -8 Q0 -10.5 5.5 -8 L6.5 2.5 Z" fill="'+ACC+'"/>'
+      +  '<path d="M-5.8 -2.5 L5.8 -2.5" stroke="'+c+'" stroke-width="2.2"/>'
+      +  '<ellipse cx="0" cy="2.5" rx="10" ry="2.8" fill="none" stroke="#fff" stroke-width=".9" opacity=".85"/>'
+      +  ribbon(6, -2.5, c, .6) + '</g>';
+  else if(h.acc === "beret")
+    g += '<path d="M-20 6 Q-16 -9 2 -8 Q22 -7 21 8 Q12 1 0 2 Q-12 2 -20 6 Z" fill="'+ACC+'"/>'
+      +  '<path d="M-19 7 Q0 -1 20 8" fill="none" stroke="#fff" stroke-width=".9" opacity=".7"/>'
+      +  ribbon(14, -3, c, .8);
+  else if(h.acc === "flower")
+    g += '<circle cx="15" cy="7" r="4.4" fill="#fff"/><circle cx="15" cy="7" r="1.9" fill="'+c+'"/>';
+  return g;
+}
+
+function limb(x1,y1,x2,y2,w1,w2,fill){
+  var dx = x2-x1, dy = y2-y1, d = Math.hypot(dx,dy) || 1;
+  var nx = -dy/d, ny = dx/d, f = function(v){ return (+v).toFixed(1); };
+  return '<path d="M'+f(x1+nx*w1/2)+' '+f(y1+ny*w1/2)+' L'+f(x2+nx*w2/2)+' '+f(y2+ny*w2/2)
+    + ' L'+f(x2-nx*w2/2)+' '+f(y2-ny*w2/2)+' L'+f(x1-nx*w1/2)+' '+f(y1-ny*w1/2)+' Z" fill="'+fill+'"/>';
+}
+function limbShade(x1,y1,x2,y2,w1,w2){
+  var dx = x2-x1, dy = y2-y1, d = Math.hypot(dx,dy) || 1;
+  var nx = -dy/d, ny = dx/d; if(ny < 0){ nx = -nx; ny = -ny; }
+  var f = function(v){ return (+v).toFixed(1); };
+  return '<path d="M'+f(x1+nx*w1*.18)+' '+f(y1+ny*w1*.18)+' L'+f(x2+nx*w2*.18)+' '+f(y2+ny*w2*.18)
+    + ' L'+f(x2+nx*w2/2)+' '+f(y2+ny*w2/2)+' L'+f(x1+nx*w1/2)+' '+f(y1+ny*w1/2)+' Z" fill="#b5826a" opacity=".16"/>';
+}
+var SJX = 21, SJY = 58;
+
+/* o = {cx, dy, dir, i,io,o,oo, tilt, look, emo, eyes, mouth, col, label, idol, m} */
+function figure(o){
+  var dir = o.dir, turn = 0;
+  if(o.look === "partner") turn = dir;
+  else if(o.look === "away") turn = -dir;
+  var m = o.idol ? o.m : (o.sx === "f" ? FAN_F : null);
+  var mc = (o.idol && m) ? m.color : null;
+  var cloth = o.idol ? "#2b2d5e" : "#3b6fd1", clothL = o.idol ? "#454880" : "#2a4f9a";
+  var clothD = o.idol ? "#1f2147" : "#2f5bb3";
+  var hcol = m ? m.hair.col : "#3a2a24";
+  var fp = m ? m.face : FP_DEF;
+
+  var arms = "", sleeves = "", hands = "";
+  var set = [ {t:o.i, k:o.io, ss:dir}, {t:o.o, k:o.oo, ss:-dir} ];
+  for(var q=0;q<set.length;q++){
+    var t = set[q].t, ss = set[q].ss;
+    var sx = SJX*ss, sy = SJY;
+    var r;
+    if(t[1] < 14 && Math.abs(t[0]) < 28) r = { ex:31*ss, ey:30, hx:t[0]*ss, hy:t[1] };
+    else r = ik(sx, sy, t[0]*ss, t[1], -ss);
+    var ex = +r.ex.toFixed(1), ey = +r.ey.toFixed(1), hx = +r.hx.toFixed(1), hy = +r.hy.toFixed(1);
+    var vx = hx-ex, vy = hy-ey, vd = Math.hypot(vx,vy) || 1;
+    var wx = +(hx - vx/vd*3).toFixed(1), wy = +(hy - vy/vd*3).toFixed(1);
+    arms += '<g filter="url(#sh)">'
+      + '<circle cx="'+sx+'" cy="'+sy+'" r="5.2" fill="url(#skinG)"/>'
+      + limb(sx,sy,ex,ey,10.4,8.6,"url(#skinG)") + limbShade(sx,sy,ex,ey,10.4,8.6)
+      + '<circle cx="'+ex+'" cy="'+ey+'" r="4.3" fill="url(#skinG)"/>'
+      + limb(ex,ey,wx,wy,8.6,6.4,"url(#skinG)") + limbShade(ex,ey,wx,wy,8.6,6.4)
+      + '<circle cx="'+wx+'" cy="'+wy+'" r="3.2" fill="url(#skinG)"/>'
+      + '</g>';
+    var ux = ex-sx, uy = ey-sy, ud = Math.hypot(ux,uy) || 1;
+    var sl = Math.min(o.idol ? 13 : 15, ud*.55);
+    var ex2 = +(sx + ux/ud*sl).toFixed(1), ey2 = +(sy + uy/ud*sl).toFixed(1);
+    var w1 = o.idol ? 15.5 : 13.5, w2 = o.idol ? 13 : 11.5;
+    sleeves += '<g filter="url(#sh)">'
+      + '<circle cx="'+sx+'" cy="'+sy+'" r="'+(w1/2)+'" fill="'+cloth+'"/>'
+      + limb(sx,sy,ex2,ey2,w1,w2,cloth)
+      + '<circle cx="'+ex2+'" cy="'+ey2+'" r="'+(w2/2)+'" fill="'+cloth+'"/>'
+      + '<circle cx="'+ex2+'" cy="'+ey2+'" r="'+(w2/2)+'" fill="none" stroke="'+(mc || clothD)+'" stroke-width="'+(o.idol?2.2:1.2)+'" opacity=".9"/>'
+      + (o.idol ? '<circle cx="'+ex2+'" cy="'+ey2+'" r="'+(w2/2+1.6)+'" fill="none" stroke="#fff" stroke-width=".9" opacity=".8"/>' : '')
+      + '</g>';
+    hands += hand(hx, hy, set[q].k, hx > 0 ? -1 : 1, t[2] || 0);   /* t[2]＝手の回転（任意） */
+  }
+
+  var torso = '<path d="M-8 48 Q-15 50 -21 54 Q-28 58 -28 68 L-26 88 Q-24 104 -24 150'
+    + ' L24 150 Q24 104 26 88 L28 68 Q28 58 21 54 Q15 50 8 48 Z"'
+    + ' fill="'+cloth+'" stroke="'+clothL+'" stroke-width="1.2" filter="url(#sh)"/>';
+  if(o.idol){
+    /* 衣装：ネイビー地＋メンバーカラーのフリル＋白レース＋胸リボン */
+    torso += '<path d="M-22 60 q3 4 6 0 q3 4 6 0 q3 4 6 0 q3 4 6 0 q3 4 6 0 q3 4 6 0 q3 4 6 0 q3 4 2 0" fill="none" stroke="'+mc+'" stroke-width="2.4"/>'
+      + '<path d="M-22 64 q3 3 6 0 q3 3 6 0 q3 3 6 0 q3 3 6 0 q3 3 6 0 q3 3 6 0 q3 3 6 0 q3 3 2 0" fill="none" stroke="#fff" stroke-width="1.4"/>'
+      + '<path d="M-12 49 Q0 58 12 49" fill="none" stroke="#fff" stroke-width="1.2" opacity=".8"/>'
+      + '<path d="M-8 84 Q0 80 8 84 M-10 86 L10 86" fill="none" stroke="#fff" stroke-width="1" opacity=".5"/>'
+      + '<path d="M-24 96 Q0 100 24 96" fill="none" stroke="'+mc+'" stroke-width="2" opacity=".9"/>'
+      + ribbon(0, 56, mc, 1.1);
+  }else if(o.sx === "f"){
+    /* あなた（女性）：丸襟の白ライン＋胸元の小さなボタン */
+    torso += '<path d="M-10 48 Q0 60 10 48" fill="none" stroke="#fff" stroke-width="1.6" opacity=".9"/>'
+      + '<circle cx="0" cy="66" r="1.3" fill="#fff" opacity=".8"/><circle cx="0" cy="74" r="1.3" fill="#fff" opacity=".8"/>'
+      + '<path d="M-26 88 Q0 92 26 88" fill="none" stroke="'+clothD+'" stroke-width="1" opacity=".6"/>';
+  }else{
+    torso += '<path d="M-9 48 Q0 57 9 48" fill="none" stroke="'+clothL+'" stroke-width="1.2"/>'
+      + '<path d="M-26 88 Q0 92 26 88" fill="none" stroke="'+clothD+'" stroke-width="1" opacity=".6"/>';
+  }
+  var neck = '<path d="M-6.5 36 L-7 50 Q-7.5 54 -3 55 L3 55 Q7.5 54 7 50 L6.5 36 Z" fill="url(#skinG)"/>'
+    + '<path d="M-7 50 Q-10 52 -14 52 M7 50 Q10 52 14 52" fill="none" stroke="'+SKIN_L+'" stroke-width="1" opacity=".7"/>';
+  var rx = 17.5, ry = 19.5;
+  if(fp.face === "oval"){ rx = 16.8; ry = 20.5; }
+  else if(fp.face === "slim"){ rx = 16.2; ry = 20.2; }
+  /* slim: 上半分は楕円の弧（頭頂が髪より上に出ないよう HY から始める）、下半分は細いあご */
+  var headShape = fp.face === "slim"
+    ? '<path d="M'+(-rx)+' '+HY+' A'+rx+' '+(ry-1)+' 0 0 1 '+rx+' '+HY+' Q'+rx+' '+(HY+13)+' 0 '+(HY+ry)+' Q'+(-rx)+' '+(HY+13)+' '+(-rx)+' '+HY+' Z" fill="url(#faceG)" filter="url(#sh)"/>'
+    : '<ellipse cx="0" cy="'+HY+'" rx="'+rx+'" ry="'+ry+'" fill="url(#faceG)" filter="url(#sh)"/>';
+  var hd = '<g transform="rotate('+(o.tilt||0)+' 0 48)">'
+    + hairBack(m, hcol)
+    + '<circle cx="'+(-rx)+'" cy="'+(HY+2)+'" r="3" fill="'+SKIN_L+'"/>'
+    + '<circle cx="'+rx+'" cy="'+(HY+2)+'" r="3" fill="'+SKIN_L+'"/>'
+    + headShape
+    + face(o.emo, o.eyes, o.mouth, dir, o.look, fp) + hairFront(m, hcol, turn) + '</g>';
+  return '<g transform="translate('+o.cx+' '+(o.dy||0)+')">' + torso + neck + hd + arms + sleeves + hands
+    + '<text x="'+(o.lx||0)+'" y="'+(o.ly !== undefined ? o.ly : -32-(o.dy||0))+'" text-anchor="middle" font-size="'+(o.lf||9)+'" font-weight="700"'
+    + ' fill="'+o.col+'" font-family="sans-serif">'+esc(o.label)+'</text></g>';
+}
+
+/* ポーズを読み取りやすくする飾り（ハート輪郭・フレーム・タッチ・きらきら） */
+function fx(p, gap, side){
+  var f = p.fx; if(!f) return "";
+  var C = "#ffd1e3", g = "";
+  var st = 'fill="none" stroke="'+C+'" stroke-width="2.4" stroke-linecap="round" opacity=".9"';
+  function hpath(cx, y, r){
+    return '<path d="M'+cx+' '+(y+r*.78)
+      + ' C'+(cx-r*1.35)+' '+(y-r*.3)+' '+(cx-r*.58)+' '+(y-r*1.2)+' '+cx+' '+(y-r*.32)
+      + ' C'+(cx+r*.58)+' '+(y-r*1.2)+' '+(cx+r*1.35)+' '+(y-r*.3)+' '+cx+' '+(y+r*.78)+' Z" '+st+'/>';
+  }
+  if(f.k === "heart") g = hpath(0, f.y, f.r);
+  else if(f.k === "heartEach") g = hpath(-gap/2, f.y, f.r) + hpath(gap/2, f.y, f.r);
+  else if(f.k === "box")
+    g = '<rect x="'+f.x+'" y="'+f.y+'" width="'+f.w+'" height="'+f.h+'" rx="5" '+st+'/>';
+  else if(f.k === "tap"){
+    g = '<g stroke="'+C+'" stroke-width="2.4" stroke-linecap="round" opacity=".85">';
+    [-40,0,40].forEach(function(ang){
+      var rad = ang*Math.PI/180, c = Math.cos(rad), s = Math.sin(rad);
+      g += '<path d="M'+(c*12).toFixed(1)+' '+(f.y+s*12).toFixed(1)+' L'+(c*20).toFixed(1)+' '+(f.y+s*20).toFixed(1)+'"/>'
+        +  '<path d="M'+(-c*12).toFixed(1)+' '+(f.y+s*12).toFixed(1)+' L'+(-c*20).toFixed(1)+' '+(f.y+s*20).toFixed(1)+'"/>';
+    });
+    g += '</g>';
+  }else if(f.k === "cake"){
+    g = '<g transform="translate(0 '+f.y+')">'
+      + '<rect x="-10" y="-6" width="20" height="10" rx="2" fill="#fff" stroke="'+C+'" stroke-width="1.6"/>'
+      + '<path d="M-10 -3 q3.3 3 6.6 0 q3.3 3 6.6 0 q3.3 3 6.8 0" fill="none" stroke="#ff6ea4" stroke-width="1.4"/>'
+      + '<rect x="-1" y="-13" width="2" height="7" fill="#ffd166"/>'
+      + '<ellipse cx="0" cy="-15" rx="1.8" ry="2.6" fill="#ff9f43"/></g>';
+  }else if(f.k === "book"){
+    g = '<g transform="translate(0 '+f.y+') rotate(-8)">'
+      + '<rect x="-8" y="-5" width="16" height="11" rx="1" fill="#ffd166" stroke="'+C+'" stroke-width="1.4"/>'
+      + '<path d="M-5 -2 L5 -2 M-5 1 L5 1 M-5 4 L2 4" stroke="#b07a1e" stroke-width=".9"/></g>';
+  }else if(f.k === "banner" || f.k === "board"){
+    /* あなた側（B）の中心に出す持ち込み物。banner＝頭上のタオル、board＝胸の前のボード */
+    var bx = -(side || 1) * gap / 2, h = f.k === "banner" ? 14 : 18;
+    var w = f.k === "banner" ? 48 : Math.max(30, (f.t || "").length * 7.4 + 8);   /* 文字数に合わせて広げる */
+    g = '<g transform="translate('+bx+' '+f.y+')">'
+      + '<rect x="'+(-w/2)+'" y="'+(-h/2)+'" width="'+w+'" height="'+h+'" rx="2" fill="'+(f.k === "banner" ? "#ff6ea4" : "#fff")+'" stroke="'+(f.k === "banner" ? "#fff" : C)+'" stroke-width="1.4"/>'
+      + '<text x="0" y="'+(f.k === "banner" ? 3.2 : 3)+'" text-anchor="middle" font-size="7" font-weight="800" fill="'+(f.k === "banner" ? "#fff" : "#b3185a")+'" font-family="sans-serif">'+esc(f.t || "")+'</text></g>';
+  }else if(f.k === "spark"){
+    [[-gap/2-38,14],[-gap/2+34,6],[gap/2-34,6],[gap/2+38,14],[0,24],[-gap/2,-10],[gap/2,-10]].forEach(function(q){
+      var s = 5;
+      g += '<g stroke="'+C+'" stroke-width="2" stroke-linecap="round" opacity=".9"'
+        + ' transform="translate('+q[0]+' '+q[1]+')">'
+        + '<path d="M0 '+(-s)+' L0 '+s+'"/><path d="M'+(-s)+' 0 L'+s+' 0"/></g>';
+    });
+  }
+  return g;
+}
+
+function draw(p, add){
+  var gap = p.gap || [60,50,42][p.lv] || 60;
+  if(S.z === "close" && !solo()) gap = Math.max(36, gap - 8);   /* ヨリは二人が少し寄る（外側の手が切れすぎない） */
+  /* 立ち位置：S.left=あなたが左 */
+  var idolSide = S.left ? 1 : -1;
+  var A = { cx: idolSide*gap/2, dir:-idolSide, col:member().lab || "#ff7bb0", label:member().n, idol:true, m:member() };
+  var B = { cx:-idolSide*gap/2, dir: idolSide, col:"#7fb0ff", label:"あなた",  idol:false, sx:S.sx || "m" };
+  /* 身長差：1cm ≒ 1.5単位（頭の高さ39単位 ≒ 23cm）。寄り方のお題で動く */
+  var du = hdiff() * 1.5;
+  A.dy = Math.max(0, du); B.dy = Math.max(0, -du);
+  if(add.hmode === 2){ B.dy += Math.min(Math.abs(du) * .7, 30); }   /* あなたが腰を落として顔の高さを合わせる */
+  if(add.hmode === 1){ A.dy = Math.max(0, A.dy - 6); B.dy += 2; }  /* アイドルが前（大きく写る）、あなたが後ろ */
+  if(add.hmode === 3){ gap = Math.max(36, gap - 8); A.cx = idolSide*gap/2; B.cx = -idolSide*gap/2; }
+  if(p.behind){ B.dy = Math.max(0, A.dy - 14); A.lx = 24*idolSide; B.lx = -24*idolSide; }
+  var one = solo();
+  var close = S.z === "close";   /* 「ヨリ」：顔まわりを拡大して写す（ソロ・2人とも） */
+  if(one){ A.cx = 0; A.dir = -1; A.dy = 0; A.lx = 0; A.col = "#3a2a44"; if(close){ A.ly = -25; A.lf = 6.5; } }
+  else if(close){ A.ly = -22 - A.dy; B.ly = -22 - B.dy; A.lf = B.lf = 7.5; }   /* ラベルを狭い枠の中に */
+
+  (one ? [A] : [A,B]).forEach(function(f,idx){
+    var spec = (idx === 0 ? p.a : p.b) || {};
+    f.i = spec.i || T.chest; f.io = spec.io || "plain";
+    f.o = spec.o || T.chest; f.oo = spec.oo || "plain";
+    var tl = p.tilt || 0;
+    /* 傾きは「相手側へ」が正 */
+    f.tilt = p.tiltOut ? -tl - 6 : tl;
+    f.tilt *= f.dir;
+    var who = idx === 0 ? "a" : "b", ov = OV[who];
+    /* 顔の向き：手動 ＞ ポーズ指定 ＞ カメラ */
+    var pt = idx === 0 ? p.aturn : p.bturn;
+    f.look = ov.look || (pt === true ? "partner" : pt === "out" ? "away" : pt === "up" ? "up" : pt === "down" ? "down" : "cam");
+    if(one && f.look === "partner") f.look = "away";
+    /* 表情：手動 ＞ ポーズ指定の表情 ＞ ポーズ指定の目・口 ＞ ランダム表情 ＞ ランダムの目・口 */
+    var e = idx === 0 ? p.ae : p.be, m = idx === 0 ? p.am : p.bm;
+    var pe = idx === 0 ? p.aemo : p.bemo;
+    var custom = e || m || p.eyes || p.mouth;
+    f.emo = ov.emo || pe || (custom ? null : (idx === 0 ? add.emoA : add.emoB)) || null;
+    f.eyes = e || p.eyes || add.eyes || "dot";
+    f.mouth = m || p.mouth || add.mouth || "smile";
+    if(f.look !== "cam" && !e && !f.emo) f.eyes = "side";
+    f.emoShown = f.emo; f.lookShown = f.look;
+  });
+  LAST = { a:A, b:B };
+  /* ソロチェキは白壁にフラッシュの明るい背景（参考写真に合わせた） */
+  var bg = one
+    ? '<rect x="-65" y="-57" width="130" height="175" fill="url(#bgS)"/>'
+      + '<ellipse cx="0" cy="30" rx="60" ry="60" fill="url(#flashS)"/>'
+    : '<rect x="-65" y="-57" width="130" height="175" fill="url(#bgG)"/>'
+      + '<ellipse cx="0" cy="20" rx="70" ry="70" fill="url(#flash)"/>';
+  var order = one ? [A] : p.behind ? [B,A] : [A,B];
+  document.getElementById("art").innerHTML =
+    '<defs>'
+    + '<linearGradient id="skinG" gradientUnits="userSpaceOnUse" x1="-60" y1="-20" x2="60" y2="140">'
+    + '<stop offset="0" stop-color="#f8dfcc"/><stop offset="1" stop-color="#e6bb9f"/></linearGradient>'
+    + '<radialGradient id="faceG" cx="42%" cy="38%" r="70%">'
+    + '<stop offset="0" stop-color="#f9e2d0"/><stop offset="1" stop-color="#e9c2a6"/></radialGradient>'
+    + '<filter id="sh" x="-30%" y="-30%" width="160%" height="160%">'
+    + '<feDropShadow dx="0" dy="1.4" stdDeviation="1.3" flood-color="#000" flood-opacity=".28"/></filter>'
+    + '<radialGradient id="bgG" cx="50%" cy="35%" r="80%">'
+    + '<stop offset="0" stop-color="#3a2a44"/><stop offset="1" stop-color="#140d19"/></radialGradient>'
+    + '<radialGradient id="flash" cx="50%" cy="50%" r="50%">'
+    + '<stop offset="0" stop-color="#fff" stop-opacity=".10"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>'
+    + '<radialGradient id="bgS" cx="50%" cy="30%" r="85%">'
+    + '<stop offset="0" stop-color="#eef1f3"/><stop offset="1" stop-color="#c3ccd3"/></radialGradient>'
+    + '<radialGradient id="flashS" cx="50%" cy="50%" r="50%">'
+    + '<stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>'
+    + bg + order.map(figure).join("") + fx(p, gap, idolSide);
+  /* 写り：ヨリは viewBox を狭めて拡大（比率は 130:175 のまま） */
+  document.getElementById("art").setAttribute("viewBox",
+    !close ? "-65 -47 130 175" : one ? "-46 -34 92 124" : "-57 -33 114 153");
+  renderCtl();
+}
+
+/* ---- 顔の向き・表情の手動切替（今の1枚にだけ効く。次を引くとリセット） ---- */
+var OV = { a:{look:null, emo:null}, b:{look:null, emo:null} };
+var LAST = null;
+var LOOKS = ["cam","partner","away","up","down"];
+var EMOS = ["joy","fun","surprise","shy","cool","anger","sad"];
+var EMO_S = {joy:"喜",fun:"楽",surprise:"驚",shy:"照",cool:"冷",anger:"怒",sad:"哀"};
+function renderCtl(){
+  if(!LAST) return;
+  var el = document.getElementById("ctl");
+  var html = "";
+  var rows = solo() ? [["a","アイドル","#ff7bb0"]] : [["a","アイドル","#ff7bb0"],["b","あなた","#7fb0ff"]];
+  var looks = solo() ? LOOKS.filter(function(k){ return k !== "partner"; }) : LOOKS;
+  rows.forEach(function(w){
+    var f = LAST[w[0]], ov = OV[w[0]];
+    html += '<div class="crow"><span class="who" style="color:'+w[2]+'">'+w[1]+'</span>'
+      + '<div class="pills">'
+      + looks.map(function(k){
+          var on = (f.look === k);
+          return '<button data-w="'+w[0]+'" data-look="'+k+'" class="'+(on?"on":"")+'">'+LOOK_JA[k]+'</button>';
+        }).join("")
+      + '</div><div class="pills emo">'
+      + '<button data-w="'+w[0]+'" data-emo="" class="'+(ov.emo?"":"on")+'">任</button>'
+      + EMOS.map(function(k){
+          var on = (ov.emo === k) || (!ov.emo && f.emo === k);
+          return '<button data-w="'+w[0]+'" data-emo="'+k+'" class="'+(on?"on":"")+(ov.emo===k?" pin":"")+'">'+EMO_S[k]+'</button>';
+        }).join("")
+      + '</div></div>';
+  });
+  /* 写り（引き／ヨリ）。ソロ・2人とも */
+  html += '<div class="crow"><span class="who" style="color:#cfc6db">写り</span><div class="pills">'
+    + '<button data-z="wide" class="'+(S.z !== "close" ? "on" : "")+'">引き</button>'
+    + '<button data-z="close" class="'+(S.z === "close" ? "on" : "")+'">ヨリ</button>'
+    + '</div></div>';
+  el.innerHTML = html;
+}
+document.getElementById("ctl").addEventListener("click", function(ev){
+  var b = ev.target.closest("button"); if(!b || !cur) return;
+  if(b.dataset.z){ S.z = b.dataset.z; saveS(); draw(cur.p, cur.add); return; }
+  var w = b.dataset.w;
+  if(b.dataset.look !== undefined) OV[w].look = b.dataset.look;
+  if(b.dataset.emo !== undefined) OV[w].emo = b.dataset.emo || null;
+  draw(cur.p, cur.add);
+});
+
+/* ===========================================================
+   5. くじを引く
+   =========================================================== */
+function pick(a){ return a[Math.floor(Math.random()*a.length)]; }
+function pool(){
+  if(solo()) return SOLO_POSES.slice();
+  return POSES.filter(function(p){
+    if(p.lv > S.lv) return false;
+    if(!S.f && p.joke) return false;
+    return true;
+  });
+}
+function roll(){
+  var ps = pool(), p = pick(ps);
+  /* ソロで「組み合わせ」がオンなら、3回に1回くらい変わり種を生成 */
+  if(solo() && S.x && Math.random() < .33) p = genCombo();
+  else if(S.r && ps.length > 3){
+    var recent = S.his.slice(0,3).map(function(h){ return h.n; });
+    for(var i=0;i<12 && recent.indexOf(p.n) >= 0;i++) p = pick(ps);
+  }
+  var e = pick(EYE), m = pick(MOUTH);
+  var one = solo();
+  if(one && e[1] === "shut") e = ["目をつぶる", "shut"];
+  /* 寄り方：身長差が大きいときは「あなたが下がる」系を厚めに */
+  var d = hdiff(), HP = HEIGHT;
+  if(d >= 15) HP = [
+    ["身長差を活かす：あなたは背筋を伸ばし、アイドルさんは少し前に出る",0],
+    ["あなたが腰を落として、顔の高さを合わせる",2],
+    ["あなたが少し屈んで、アイドルさんの顔の横に顔を寄せる",2],
+    ["アイドルさんが半歩前、あなたが半歩後ろ（アイドルさんが大きく写る）",1]
+  ];
+  var h = pick(HP);
+  var add = {
+    eyeT:e[0], eyes:e[1], mouthT:m[0], mouth:m[1],
+    heightT: (S.h && !one) ? h[0] : null, hmode: (S.h && !one) ? h[1] : 0,
+    goods: S.g ? pick(one ? SOLO_GOODS : GOODS) : null,
+    season: S.s ? SEASON[new Date().getMonth()+1] : null,
+    call: pick(CALL),
+    emoA: null, emoB: null
+  };
+  /* 表情：喜・楽が多め。怒・哀はネタ系がオンのときだけ、たまに */
+  if(S.e){
+    var EP = ["joy","joy","joy","fun","fun","surprise","shy","shy","cool"];
+    if(S.f) EP = EP.concat(["anger","sad"]);
+    add.emoA = pick(EP);
+    add.emoB = Math.random() < .55 ? add.emoA : pick(EP);   /* 半分くらいは二人で同じ顔 */
+  }
+  OV = { a:{look:null, emo:null}, b:{look:null, emo:null} };
+  /* 手を合わせる・密着系は高さを揃えたほうが決まる */
+  if((p.fx || p.lv === 2) && S.h && !one){ add.heightT = "顔の高さを合わせる（あなたが少し腰を落とす）"; add.hmode = 2; }
+  if(p.behind && S.h && !one){ add.heightT = "あなたが半歩後ろ、アイドルさんが前"; add.hmode = 1; }
+  return { p:p, add:add };
+}
+
+var LVN = ["接触なし","軽い接触","密着"];
+function show(r, push){
+  cur = r;
+  var p = r.p, add = r.add;
+  draw(p, add);
+  document.getElementById("nm").textContent = p.n;
+  document.getElementById("ct").textContent = p.c;
+  var bd = document.getElementById("badge"), one = solo();
+  if(one){ bd.textContent = (p.cat || "ソロ") + (p.rule ? "・現場ルール確認" : ""); bd.className = "badge solo"; }
+  else { bd.textContent = LVN[p.lv]; bd.className = "badge lv" + p.lv; }
+  var sy = document.getElementById("say");
+  sy.hidden = false; document.getElementById("sayT").textContent = "「" + p.say + "」";
+
+  var c = [];
+  if(one){
+    if(LAST && LAST.a.emo) c.push(["表情", EMO_JA[LAST.a.emo]]);
+    else {
+      if(!p.ae && !p.eyes) c.push(["目線", add.eyeT]);
+      if(!p.am && !p.mouth) c.push(["口元", add.mouthT]);
+    }
+    if(LAST && LAST.a.look !== "cam") c.push(["顔の向き", LOOK_JA[LAST.a.look]]);
+    c.push(["相手", member().n]);
+  }else{
+    if(LAST && (LAST.a.emo || LAST.b.emo)){
+      var ea = LAST.a.emo ? EMO_JA[LAST.a.emo] : "ポーズどおり", eb = LAST.b.emo ? EMO_JA[LAST.b.emo] : "ポーズどおり";
+      c.push(["表情", ea === eb ? "二人とも " + ea : "アイドル " + ea + "／あなた " + eb]);
+    }else{
+      if(!p.ae && !p.be && !p.eyes) c.push(["目線", add.eyeT]);
+      if(!p.am && !p.bm && !p.mouth) c.push(["口元", add.mouthT]);
+    }
+    if(LAST && (LAST.a.look !== "cam" || LAST.b.look !== "cam"))
+      c.push(["顔の向き", "アイドル " + LOOK_JA[LAST.a.look] + "／あなた " + LOOK_JA[LAST.b.look]]);
+    var mb = member(), hd = hdiff();
+    c.push(["身長差", mb.n + " " + mb.h + "cm／あなた " + (S.me||170) + "cm → "
+      + (hd === 0 ? "ほぼ同じ" : Math.abs(hd) + "cm" + (hd > 0 ? "あなたが高い" : "アイドルさんが高い"))]);
+  }
+  if(add.heightT) c.push(["寄り方", add.heightT]);
+  if(add.goods) c.push(["小道具", add.goods]);
+  c.push(["合図", add.call]);
+  var html = c.map(function(x){
+    return '<div class="chip"><b>'+x[0]+'</b><span>'+esc(x[1])+'</span></div>';
+  }).join("");
+  if(add.season) html += '<div class="chip ss" style="flex-basis:100%"><b>季節</b><span>'+esc(add.season)+'</span></div>';
+  var chEl = document.getElementById("chips");   /* お題チップはUIから外した（要素があれば出す） */
+  if(chEl) chEl.innerHTML = html;
+
+  var fv = document.getElementById("fav");
+  fv.classList.toggle("on", isFav(p.n));
+  fv.textContent = (isFav(p.n) ? "★ " : "☆ ") + "お気に入り";
+
+  if(push){
+    S.his.unshift({ n:p.n, s:line(r) });
+    S.his = S.his.slice(0, 8);
+    saveS(); renderHis();
+  }
+}
+function line(r){
+  var a = r.add, x = [];
+  if(!r.p.eyes && !r.p.ae) x.push(a.eyeT);
+  if(!r.p.mouth && !r.p.am) x.push(a.mouthT);
+  if(a.heightT) x.push(a.heightT);
+  if(a.goods) x.push(a.goods);
+  return x.join(" / ");
+}
+
+var spinning = false;
+function spin(){
+  if(spinning) return;
+  spinning = true;
+  var film = document.getElementById("film");
+  film.classList.add("spin");
+  var n = 0, iv = setInterval(function(){
+    show(roll(), false);
+    if(++n >= 7){
+      clearInterval(iv);
+      film.classList.remove("spin");
+      show(roll(), true);
+      spinning = false;
+      if(navigator.vibrate) try{ navigator.vibrate(14); }catch(e){}
+    }
+  }, 75);
+}
+
+/* ===========================================================
+   6. お気に入り・履歴
+   =========================================================== */
+/* お気に入りは「名前＋ソロかどうか」で同一判定（うさ耳など両モードにある名前のため） */
+function isFav(n){
+  var so = !!(cur && cur.p.solo);
+  return S.fav.some(function(f){ return f.n === n && !!f.solo === so; });
+}
+function toggleFav(){
+  if(!cur) return;
+  var n = cur.p.n, so = !!cur.p.solo;
+  if(isFav(n)){ S.fav = S.fav.filter(function(f){ return !(f.n === n && !!f.solo === so); }); toast("お気に入りから外しました"); }
+  else { S.fav.unshift({ n:n, c:cur.p.say, lv:cur.p.lv, solo:so, gen:cur.p.gen ? cur.p : undefined }); toast("お気に入りに入れました"); }
+  saveS(); renderFav();
+  var fv = document.getElementById("fav");
+  fv.classList.toggle("on", isFav(n));
+  fv.textContent = (isFav(n) ? "★ " : "☆ ") + "お気に入り";
+}
+function renderFav(){
+  var el = document.getElementById("favList");
+  if(!S.fav.length){ el.innerHTML = '<div class="empty">まだありません。気に入ったポーズを☆で保存すると、ここに並びます。</div>'; return; }
+  el.innerHTML = S.fav.map(function(f,i){
+    return '<div class="item"><div class="t">'+esc(f.n)+(f.solo ? "（1人）" : "")+'<em>「'+esc(f.c)+'」</em></div>'
+      + '<button data-use="'+i+'" aria-label="これを出す">▶</button>'
+      + '<button data-del="'+i+'" aria-label="削除">✕</button></div>';
+  }).join("");
+}
+function renderHis(){
+  var el = document.getElementById("hisList");
+  if(!S.his.length){ el.innerHTML = '<div class="empty">まだありません。</div>'; return; }
+  el.innerHTML = S.his.map(function(h){
+    return '<div class="item"><div class="t">'+esc(h.n)+'<em>'+esc(h.s)+'</em></div></div>';
+  }).join("");
+}
+
+/* ===========================================================
+   7. 小物
+   =========================================================== */
+var tmr = null;
+function toast(m){
+  var t = document.getElementById("toast");
+  t.textContent = m; t.classList.add("on");
+  clearTimeout(tmr); tmr = setTimeout(function(){ t.classList.remove("on"); }, 1800);
+}
+function shareText(){
+  if(!cur) return "";
+  return (cur.p.solo ? "【ソロチェキポーズ】" : "【チェキポーズ】") + cur.p.n + "\n伝え方：「" + cur.p.say + "」\n" + cur.p.c
+    + (line(cur) ? "\n" + line(cur) : "") + "\n合図：" + cur.add.call;
+}
+function countdown(){
+  var v = document.getElementById("countView"), i = 3;
+  v.classList.add("on"); v.textContent = "3";
+  var iv = setInterval(function(){
+    i--;
+    if(i > 0){ v.textContent = String(i); }
+    else if(i === 0){ v.textContent = "📸"; }
+    else { clearInterval(iv); v.classList.remove("on"); }
+  }, 800);
+}
+function today(){
+  var d = new Date();
+  return d.getFullYear() + "." + (d.getMonth()+1) + "." + d.getDate();
+}
+
+/* ===========================================================
+   8. 起動
+   =========================================================== */
+loadS();
+document.getElementById("cntP").textContent = POSES.length + "＋ソロ" + SOLO_POSES.length;
+document.getElementById("dt").textContent = today();
+/* メンバー選択・あなたの身長 */
+function renderMem(){
+  document.getElementById("mem").innerHTML = MEMBERS.map(function(m,i){
+    return '<button data-m="'+i+'" class="'+(i===S.m?"on":"")+'" style="border-left:4px solid '+m.color+'"><b>'+esc(m.n)+' <i>'+m.h+'cm</i></b>'
+      + '<small>'+esc(m.r)+'　'+esc(m.c)+'</small></button>';
+  }).join("");
+}
+renderMem();
+document.getElementById("mem").addEventListener("click", function(ev){
+  var b = ev.target.closest("button"); if(!b) return;
+  S.m = +b.dataset.m; saveS(); renderMem();
+  if(cur) show(cur, false);
+});
+var meEl = document.getElementById("me");
+meEl.value = S.me || 170;
+meEl.addEventListener("change", function(){
+  var v = parseInt(meEl.value, 10);
+  if(!(v >= 130 && v <= 210)){ v = 170; meEl.value = v; }
+  S.me = v; saveS();
+  if(cur) show(cur, false);
+});
+var sexEl = document.getElementById("sex");
+function renderSex(){
+  sexEl.querySelectorAll("button").forEach(function(b){ b.classList.toggle("on", b.dataset.sx === (S.sx || "m")); });
+}
+renderSex();
+sexEl.addEventListener("click", function(ev){
+  var b = ev.target.closest("button"); if(!b) return;
+  S.sx = b.dataset.sx; saveS(); renderSex();
+  if(cur) show(cur, false);
+});
+/* #p3&m=0&me=170&sx=f で相手・身長・あなたの見た目を直接指定（確認用） */
+(function(){
+  var h = location.hash || "";
+  var mm = h.match(/&m=(\d+)/), me = h.match(/&me=(\d+)/), sx = h.match(/&sx=([mf])/), z = h.match(/&z=(wide|close)/);
+  if(z) S.z = z[1];
+  if(mm && MEMBERS[+mm[1]]){ S.m = +mm[1]; renderMem(); }
+  if(me){ S.me = +me[1]; meEl.value = S.me; }
+  if(sx){ S.sx = sx[1]; renderSex(); }
+})();
+
+[["opL","left"],["opE","e"],["opR","r"],["opX","x"]].forEach(function(x){
+  var el = document.getElementById(x[0]); if(!el) return;
+  el.checked = !!S[x[1]];
+  el.addEventListener("change", function(){
+    S[x[1]] = el.checked; saveS();
+    if(x[1] === "left" && cur) draw(cur.p, cur.add);
+  });
+});
+document.getElementById("go").addEventListener("click", spin);
+document.getElementById("fav").addEventListener("click", toggleFav);
+document.getElementById("cd").addEventListener("click", countdown);
+document.getElementById("share").addEventListener("click", function(){
+  if(!cur){ toast("先にポーズを出してね"); return; }
+  var t = shareText();
+  if(navigator.share) navigator.share({ text:t }).catch(function(){});
+  else if(navigator.clipboard) navigator.clipboard.writeText(t).then(function(){ toast("コピーしました"); });
+  else toast(t);
+});
+document.getElementById("favList").addEventListener("click", function(ev){
+  var b = ev.target.closest("button"); if(!b) return;
+  if(b.dataset.del !== undefined){ S.fav.splice(+b.dataset.del, 1); saveS(); renderFav(); return; }
+  if(b.dataset.use !== undefined){
+    var f = S.fav[+b.dataset.use];
+    var p = f.gen || (f.solo ? SOLO_POSES : POSES).filter(function(x){ return x.n === f.n; })[0];
+    if(p){
+      if(!!f.solo !== solo()){ S.mode = f.solo ? "solo" : "duo"; saveS(); renderMode(); }
+      var r = roll(); r.p = p; show(r, true); window.scrollTo({ top:0, behavior:"smooth" });
+    }
+  }
+});
+renderFav(); renderHis();
+/* アプリ内ブラウザ（LINE など）の案内。閉じたら次回は出さない */
+(function(){
+  var n = document.getElementById("notice");
+  var inapp = /Line\/|FBAN|FBAV|Instagram|Twitter|MicroMessenger|Discord/i.test(navigator.userAgent || "");
+  if(inapp) n.classList.add("inapp");
+  var closed = false;
+  try{ closed = localStorage.getItem("cheki-notice-x") === "1"; }catch(e){}
+  if(closed && !inapp) n.hidden = true;   /* アプリ内ブラウザでは毎回表示する */
+  document.getElementById("noticeX").addEventListener("click", function(){
+    n.hidden = true;
+    try{ localStorage.setItem("cheki-notice-x", "1"); }catch(e){}
+  });
+})();
+/* 2人／アイドル1人の切り替え */
+var modeEl = document.getElementById("mode");
+function renderMode(){
+  modeEl.querySelectorAll("button").forEach(function(b){ b.classList.toggle("on", b.dataset.mode === (S.mode || "duo")); });
+  document.getElementById("sub").textContent = solo() ? "ソロチェキのポーズを、1タップで決める" : "2人チェキのポーズを、1タップで決める";
+}
+renderMode();
+modeEl.addEventListener("click", function(ev){
+  var b = ev.target.closest("button"); if(!b || b.dataset.mode === S.mode) return;
+  S.mode = b.dataset.mode; saveS(); renderMode();
+  OV = { a:{look:null, emo:null}, b:{look:null, emo:null} };
+  show(roll(), false);
+});
+/* #p3 や #p3&a=sad.up&b=anger.away のように指定すると、そのポーズ・表情・向きを直接表示する（確認用）。
+   #s3 はソロポーズ3番 */
+var mh = (location.hash || "").match(/^#([ps])(\d+)(.*)$/);
+var LIST0 = mh && mh[1] === "s" ? SOLO_POSES : POSES;
+if(/^#g(&|$)/.test(location.hash || "")){   /* #g：組み合わせ生成の確認用 */
+  S.mode = "solo"; renderMode();
+  var rg = roll(); rg.p = genCombo(); show(rg, false);
+}else if(mh && LIST0[+mh[2]]){
+  S.mode = mh[1] === "s" ? "solo" : "duo"; renderMode();
+  var r0 = roll(); r0.p = LIST0[+mh[2]];
+  ["a","b"].forEach(function(w){
+    var mm = mh[3].match(new RegExp("&" + w + "=([a-z]*)\\.?([a-z]*)"));
+    if(mm){ OV[w].emo = mm[1] || null; OV[w].look = mm[2] || null; }
+  });
+  show(r0, false);
+}else{
+  var r1 = roll(); r1.p = pool()[0]; show(r1, false);
+  document.getElementById("nm").textContent = "ボタンを押してね";
+  document.getElementById("ct").textContent = "「ポーズを決める」でランダムに1つ出ます";
+  document.getElementById("say").hidden = true;
+}
+</script>
+</body>
+</html>
